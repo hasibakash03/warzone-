@@ -1,0 +1,3497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Warzone v4 — Akash's Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════ */
+:root {
+  --bg:       #0a0a0e;
+  --s1:       #111118;
+  --s2:       #18181f;
+  --s3:       #1f1f2a;
+  --s4:       #26263a;
+  --green:    #22c55e;
+  --green-10: rgba(34,197,94,0.10);
+  --green-18: rgba(34,197,94,0.18);
+  --green-30: rgba(34,197,94,0.30);
+  --green-glow: 0 0 24px rgba(34,197,94,0.18);
+  --red:      #ef4444;
+  --red-10:   rgba(239,68,68,0.10);
+  --yellow:   #f59e0b;
+  --yellow-10:rgba(245,158,11,0.10);
+  --white:    #f0ede8;
+  --muted:    #6b6b80;
+  --muted2:   #9d9dac;
+  --border:   #2a2a3a;
+  --border2:  #1e1e2c;
+  --font-display: 'Syne', sans-serif;
+  --font-body:    'Space Grotesk', sans-serif;
+  --font-mono:    'DM Mono', monospace;
+}
+
+/* ═══════════════════════════════════════
+   RESET + BASE
+═══════════════════════════════════════ */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body {
+  background: var(--bg);
+  color: var(--white);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* ═══════════════════════════════════════
+   SCROLL PROGRESS
+═══════════════════════════════════════ */
+#scroll-bar {
+  position: fixed; top:0; left:0;
+  height: 2px; width: 0%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  z-index: 9999;
+  transition: width 0.08s linear;
+}
+
+/* ═══════════════════════════════════════
+   TOAST
+═══════════════════════════════════════ */
+#toast {
+  position: fixed; top: 24px; right: 24px;
+  background: var(--s2);
+  border: 1px solid var(--green);
+  border-radius: 10px;
+  padding: 14px 20px;
+  font-family: var(--font-display);
+  font-size: 14px; font-weight: 700;
+  color: var(--green);
+  z-index: 99999;
+  transform: translateX(140%);
+  transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5), var(--green-glow);
+  max-width: 300px;
+}
+#toast.show { transform: translateX(0); }
+#toast.neg  { color: var(--red); border-color: var(--red); box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+#toast.warn { color: var(--yellow); border-color: var(--yellow); }
+.toast-body { font-size: 11px; font-weight: 400; font-family: var(--font-body); opacity: 0.75; margin-top: 3px; }
+
+/* ═══════════════════════════════════════
+   RANK-UP OVERLAY
+═══════════════════════════════════════ */
+#rankup-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.92);
+  z-index: 99998;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.4s;
+}
+#rankup-overlay.show { opacity: 1; pointer-events: all; }
+.rankup-icon { font-size: 96px; line-height:1; animation: bounceIn 0.6s cubic-bezier(0.34,1.56,0.64,1); }
+.rankup-title {
+  font-family: var(--font-display); font-size: clamp(36px,8vw,72px);
+  font-weight: 800; color: var(--green);
+  letter-spacing: -2px; margin-top: 24px;
+  text-align: center;
+  animation: fadeUp 0.5s 0.2s both;
+}
+.rankup-sub {
+  font-family: var(--font-mono); font-size: 13px;
+  color: var(--muted2); margin-top: 12px; letter-spacing: 2px; text-transform: uppercase;
+  animation: fadeUp 0.5s 0.35s both;
+}
+@keyframes bounceIn {
+  0% { transform: scale(0.3); opacity:0; }
+  60%{ transform: scale(1.1); }
+  100%{ transform: scale(1); opacity:1; }
+}
+@keyframes fadeUp {
+  from { opacity:0; transform: translateY(16px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+
+/* ═══════════════════════════════════════
+   START DATE MODAL
+═══════════════════════════════════════ */
+#start-modal {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.9);
+  z-index: 9997;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s;
+}
+#start-modal.show { opacity:1; pointer-events:all; }
+.modal-box {
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 40px;
+  max-width: 420px; width: 90%;
+  box-shadow: 0 32px 64px rgba(0,0,0,0.6);
+}
+.modal-title { font-family:var(--font-display); font-size:24px; font-weight:800; margin-bottom:8px; }
+.modal-sub   { font-size:13px; color:var(--muted); margin-bottom:28px; line-height:1.6; }
+.modal-input {
+  width:100%; background:var(--s3); border:1px solid var(--border);
+  border-radius:8px; color:var(--white); font-family:var(--font-mono);
+  font-size:15px; padding:12px 16px; outline:none;
+  transition: border-color 0.2s;
+}
+.modal-input:focus { border-color:var(--green); }
+.modal-btn {
+  width:100%; margin-top:16px;
+  background:var(--green); border:none; border-radius:8px;
+  color:#0a0a0e; font-family:var(--font-display); font-size:14px; font-weight:700;
+  padding:14px; cursor:pointer; letter-spacing:0.5px;
+  transition: all 0.2s;
+}
+.modal-btn:hover { background:#16a34a; transform:translateY(-1px); }
+
+/* ═══════════════════════════════════════
+   HOME SCREEN
+═══════════════════════════════════════ */
+#home {
+  min-height: 100vh;
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Noise texture overlay */
+#home::before {
+  content:'';
+  position:absolute; inset:0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none; z-index:0;
+}
+
+/* Radial glow top right */
+#home::after {
+  content:'';
+  position:absolute;
+  top:-300px; right:-300px;
+  width:900px; height:900px;
+  background:radial-gradient(circle, rgba(34,197,94,0.06) 0%, transparent 65%);
+  pointer-events:none; z-index:0;
+}
+
+.home-inner {
+  position:relative; z-index:1;
+  max-width:1200px; margin:0 auto;
+  padding: 48px 60px;
+}
+@media(max-width:768px){ .home-inner{ padding:32px 20px; } }
+
+/* ── Home Top Bar ── */
+.home-topbar {
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:56px;
+}
+.home-brand {
+  font-family:var(--font-display); font-size:13px; font-weight:700;
+  letter-spacing:4px; text-transform:uppercase; color:var(--green);
+}
+.home-date {
+  font-family:var(--font-mono); font-size:11px; color:var(--muted);
+  letter-spacing:1px;
+}
+
+/* ── Hero ── */
+.home-hero { margin-bottom:52px; }
+.home-h1 {
+  font-family:var(--font-display);
+  font-size: clamp(80px, 14vw, 160px);
+  font-weight: 800; line-height:0.88;
+  letter-spacing:-4px; color:var(--white);
+  margin-bottom:4px;
+}
+.home-h1 span { color:var(--green); display:block; }
+.daily-brief {
+  margin-top:24px;
+  border-left:2px solid var(--green);
+  padding:10px 20px;
+  font-size:14px; color:var(--muted2);
+  font-style:italic; max-width:560px;
+  background:var(--green-10);
+  border-radius:0 6px 6px 0;
+}
+
+/* ── Dashboard Cards ── */
+.dash-grid {
+  display:grid;
+  grid-template-columns: repeat(4,1fr);
+  gap:1px;
+  background:var(--border);
+  border:1px solid var(--border);
+  border-radius:8px;
+  overflow:hidden;
+  margin-bottom:20px;
+}
+@media(max-width:768px){ .dash-grid{ grid-template-columns:repeat(2,1fr); } }
+@media(max-width:480px){ .dash-grid{ grid-template-columns:1fr; } }
+
+.dc {
+  background:var(--s1);
+  padding:22px 24px;
+  position:relative; overflow:hidden;
+  transition: background 0.2s;
+}
+.dc::after {
+  content:''; position:absolute; top:0; left:0; right:0; height:2px;
+  background:var(--green); transform:scaleX(0); transform-origin:left;
+  transition: transform 0.35s ease;
+}
+.dc:hover::after { transform:scaleX(1); }
+.dc:hover { background:var(--s2); }
+.dc-label {
+  font-family:var(--font-body); font-size:10px; font-weight:600;
+  letter-spacing:3px; text-transform:uppercase; color:var(--muted);
+  margin-bottom:10px;
+}
+.dc-value {
+  font-family:var(--font-mono); font-size:30px; font-weight:500;
+  color:var(--green); line-height:1; margin-bottom:5px;
+}
+.dc-sub {
+  font-family:var(--font-body); font-size:11px; color:var(--muted);
+}
+
+/* ── War Orders ── */
+.war-orders {
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:8px;
+  overflow:hidden;
+  margin-bottom:20px;
+}
+.wo-header {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:14px 24px;
+  border-bottom:1px solid var(--border2);
+  background:var(--s2);
+}
+.wo-title {
+  font-family:var(--font-display); font-size:12px; font-weight:700;
+  letter-spacing:3px; text-transform:uppercase; color:var(--green);
+}
+.wo-sealed {
+  font-family:var(--font-mono); font-size:10px; color:var(--muted);
+  letter-spacing:1px;
+}
+.wo-sealed.done { color:var(--green); }
+.wo-grid {
+  display:grid; grid-template-columns:repeat(3,1fr);
+  gap:1px; background:var(--border2);
+}
+@media(max-width:640px){ .wo-grid{ grid-template-columns:1fr; } }
+.wo-cell { background:var(--s1); padding:18px 20px; }
+.wo-cell-label {
+  font-size:9px; font-weight:600; letter-spacing:3px;
+  text-transform:uppercase; color:var(--green); margin-bottom:10px;
+  display:flex; align-items:center; gap:8px;
+}
+.wo-check {
+  width:16px; height:16px; border-radius:4px;
+  border:1.5px solid var(--border);
+  display:inline-flex; align-items:center; justify-content:center;
+  cursor:pointer; transition:all 0.2s; flex-shrink:0;
+  background:transparent;
+}
+.wo-check.checked { background:var(--green); border-color:var(--green); }
+.wo-check.checked::after { content:'✓'; font-size:10px; color:#0a0a0e; font-weight:700; }
+.wo-input {
+  width:100%; background:transparent; border:none;
+  border-bottom:1px solid var(--border2); color:var(--white);
+  font-family:var(--font-body); font-size:13px;
+  padding:6px 0; outline:none; transition:border-color 0.2s;
+}
+.wo-input:focus { border-color:var(--green); }
+.wo-input::placeholder { color:var(--muted); font-style:italic; }
+.wo-input:disabled { opacity:0.4; cursor:not-allowed; }
+
+/* ── Quick Deploy Protocols ── */
+.quick-deploy {
+  display:flex; gap:8px; margin-bottom:48px; flex-wrap:wrap;
+}
+.deploy-btn {
+  background:var(--red-10); border:1px solid rgba(239,68,68,0.25);
+  border-radius:6px; color:var(--red);
+  font-family:var(--font-body); font-size:11px; font-weight:600;
+  padding:8px 14px; cursor:pointer; letter-spacing:0.5px;
+  transition:all 0.2s; display:flex; align-items:center; gap:6px;
+}
+.deploy-btn:hover { background:rgba(239,68,68,0.18); border-color:var(--red); }
+.deploy-label {
+  font-family:var(--font-body); font-size:11px; font-weight:600;
+  letter-spacing:2px; text-transform:uppercase; color:var(--muted);
+  align-self:center;
+}
+
+/* ── Module Grid ── */
+.modules-title {
+  font-family:var(--font-display); font-size:11px; font-weight:700;
+  letter-spacing:4px; text-transform:uppercase; color:var(--muted);
+  margin-bottom:16px;
+}
+.module-grid {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:8px;
+}
+@media(max-width:1024px){ .module-grid{ grid-template-columns:repeat(3,1fr); } }
+@media(max-width:768px){  .module-grid{ grid-template-columns:repeat(2,1fr); } }
+@media(max-width:480px){  .module-grid{ grid-template-columns:1fr; } }
+
+.mod-card {
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:20px;
+  cursor:pointer;
+  transition:all 0.25s;
+  position:relative; overflow:hidden;
+  display:flex; flex-direction:column; gap:10px;
+  min-height:120px;
+}
+.mod-card::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:2px;
+  background:var(--green); transform:scaleX(0); transform-origin:left;
+  transition:transform 0.3s ease;
+}
+.mod-card:hover { background:var(--s2); border-color:var(--green); transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,0.4); }
+.mod-card:hover::before { transform:scaleX(1); }
+.mod-card.locked { opacity:0.35; cursor:not-allowed; pointer-events:none; }
+.mod-card.emergency { border-color:rgba(239,68,68,0.3); }
+.mod-card.emergency:hover { border-color:var(--red); }
+.mod-card.emergency::before { background:var(--red); }
+
+.mod-num {
+  font-family:var(--font-mono); font-size:10px; color:var(--muted);
+  letter-spacing:1px;
+}
+.mod-icon { font-size:22px; line-height:1; }
+.mod-name {
+  font-family:var(--font-display); font-size:14px; font-weight:700;
+  color:var(--white); line-height:1.2;
+}
+.mod-desc {
+  font-size:11px; color:var(--muted); line-height:1.5;
+  flex:1;
+}
+.mod-status {
+  font-family:var(--font-mono); font-size:10px;
+  color:var(--green); letter-spacing:0.5px;
+  display:flex; align-items:center; gap:6px;
+}
+.mod-status.muted { color:var(--muted); }
+.status-dot {
+  width:5px; height:5px; border-radius:50%;
+  background:var(--green);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%,100%{ opacity:1; transform:scale(1); }
+  50%{ opacity:0.5; transform:scale(0.8); }
+}
+
+/* ═══════════════════════════════════════
+   MODULE VIEWS (full-screen panels)
+═══════════════════════════════════════ */
+.module-view {
+  display:none;
+  min-height:100vh;
+  position:relative;
+}
+.module-view.active { display:block; }
+
+.mv-topbar {
+  position:sticky; top:0; z-index:100;
+  background:rgba(10,10,14,0.92);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  padding:16px 60px;
+  display:flex; align-items:center; gap:20px;
+}
+@media(max-width:768px){ .mv-topbar{ padding:14px 20px; } }
+
+.back-btn {
+  background:transparent; border:1px solid var(--border);
+  border-radius:6px; color:var(--muted2);
+  font-family:var(--font-body); font-size:12px; font-weight:600;
+  padding:8px 14px; cursor:pointer; display:flex; align-items:center; gap:6px;
+  transition:all 0.2s; letter-spacing:0.5px;
+}
+.back-btn:hover { border-color:var(--green); color:var(--green); }
+
+.mv-breadcrumb {
+  font-family:var(--font-mono); font-size:11px; color:var(--muted);
+  letter-spacing:1px;
+}
+.mv-breadcrumb span { color:var(--green); }
+
+.mv-content {
+  max-width:900px; margin:0 auto;
+  padding:60px 60px 100px;
+}
+@media(max-width:768px){ .mv-content{ padding:40px 20px 80px; } }
+
+.mv-part {
+  display:flex; align-items:center; gap:16px;
+  margin-bottom:40px;
+}
+.mv-part-num {
+  font-family:var(--font-mono); font-size:11px; font-weight:500;
+  letter-spacing:3px; text-transform:uppercase; color:var(--green);
+  flex-shrink:0;
+}
+.mv-divider { flex:1; height:1px; background:var(--border); }
+
+.mv-h1 {
+  font-family:var(--font-display);
+  font-size:clamp(28px,5vw,52px);
+  font-weight:800; line-height:1.05;
+  letter-spacing:-1.5px; margin-bottom:10px;
+}
+.mv-desc {
+  font-size:14px; color:var(--muted); margin-bottom:48px;
+  font-style:italic; line-height:1.6;
+}
+
+/* ═══════════════════════════════════════
+   SHARED COMPONENTS
+═══════════════════════════════════════ */
+.callout {
+  background:var(--green-10); border-left:3px solid var(--green);
+  border-radius:0 8px 8px 0; padding:20px 24px; margin:24px 0;
+}
+.callout-label {
+  font-size:9px; font-weight:700; letter-spacing:3px;
+  text-transform:uppercase; color:var(--green); margin-bottom:8px;
+}
+.callout p, .callout strong { font-size:14px; line-height:1.7; }
+
+.callout.yellow { background:var(--yellow-10); border-color:var(--yellow); }
+.callout.yellow .callout-label { color:var(--yellow); }
+
+.callout.red { background:var(--red-10); border-color:var(--red); }
+.callout.red .callout-label { color:var(--red); }
+
+.two-col {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:1px; background:var(--border);
+  border:1px solid var(--border); border-radius:8px; overflow:hidden;
+  margin:24px 0;
+}
+@media(max-width:540px){ .two-col{ grid-template-columns:1fr; } }
+.col-card { background:var(--s1); padding:24px; }
+.col-label { font-size:10px; font-weight:700; letter-spacing:3px; text-transform:uppercase; margin-bottom:16px; }
+.col-card.yes .col-label { color:var(--green); }
+.col-card.no  .col-label { color:var(--red); }
+
+.list { list-style:none; }
+.list li {
+  font-size:13px; color:var(--muted2);
+  padding:8px 0; border-bottom:1px solid var(--border2);
+  display:flex; gap:10px; align-items:flex-start; line-height:1.5;
+}
+.list li:last-child { border-bottom:none; }
+.list li::before { content:'—'; color:var(--green); flex-shrink:0; margin-top:1px; font-size:11px; }
+.list li strong { color:var(--white); }
+
+.sec-subtitle {
+  font-size:10px; font-weight:700; letter-spacing:3px;
+  text-transform:uppercase; color:var(--green);
+  margin:40px 0 16px;
+}
+.highlight-box {
+  background:var(--s2); border-left:3px solid var(--green);
+  padding:16px 20px; margin:16px 0; border-radius:0 6px 6px 0;
+  font-size:14px; color:var(--muted2); line-height:1.7;
+}
+.highlight-box strong { color:var(--white); }
+
+.data-table {
+  width:100%; border-collapse:collapse; margin:20px 0; font-size:13px;
+}
+.data-table th {
+  text-align:left; padding:10px 16px;
+  background:var(--s2); color:var(--muted);
+  font-size:9px; font-weight:700; letter-spacing:2px; text-transform:uppercase;
+  border-bottom:1px solid var(--border);
+  font-family:var(--font-body);
+}
+.data-table td {
+  padding:12px 16px; border-bottom:1px solid var(--border2);
+  color:var(--muted2); vertical-align:top; line-height:1.5;
+}
+.data-table td strong { color:var(--white); }
+.data-table tr:last-child td { border-bottom:none; }
+.data-table tr:hover td { background:var(--s2); }
+
+/* ACCORDION */
+.accordion {
+  border:1px solid var(--border); border-radius:8px;
+  overflow:hidden; margin:10px 0;
+}
+.acc-header {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:18px 24px; cursor:pointer; transition:background 0.2s; gap:16px;
+}
+.acc-header:hover { background:var(--s2); }
+.acc-title { font-family:var(--font-display); font-size:15px; font-weight:700; color:var(--white); }
+.acc-sub   { font-size:11px; color:var(--muted); margin-top:3px; }
+.acc-chevron { color:var(--green); font-size:14px; transition:transform 0.3s; flex-shrink:0; }
+.accordion.open .acc-chevron { transform:rotate(180deg); }
+.acc-body { max-height:0; overflow:hidden; transition:max-height 0.45s cubic-bezier(0.4,0,0.2,1); }
+.accordion.open .acc-body { max-height:4000px; }
+.acc-content { padding:24px; border-top:1px solid var(--border); }
+
+/* OBJECTION */
+.objection {
+  border:1px solid var(--border); border-radius:8px;
+  overflow:hidden; margin:10px 0; transition:border-color 0.2s;
+}
+.objection:hover { border-color:var(--green); }
+.obj-header {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:16px 20px; cursor:pointer; gap:12px;
+}
+.obj-q { font-size:14px; color:var(--white); font-weight:500; }
+.obj-chevron { color:var(--green); font-size:12px; transition:transform 0.3s; flex-shrink:0; }
+.objection.open .obj-chevron { transform:rotate(180deg); }
+.obj-body { max-height:0; overflow:hidden; transition:max-height 0.3s ease; }
+.objection.open .obj-body { max-height:400px; }
+.obj-answer {
+  padding:14px 20px 18px; font-size:13px; color:var(--muted2);
+  line-height:1.7; border-top:1px solid var(--border2);
+}
+.obj-answer strong { color:var(--white); }
+
+/* PROTOCOL */
+.protocol {
+  background:var(--s1); border:1px solid var(--border);
+  border-radius:8px; overflow:hidden; margin:10px 0;
+}
+.proto-header {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:16px 22px; cursor:pointer; transition:background 0.2s; gap:12px;
+}
+.proto-header:hover { background:var(--s2); }
+.proto-title { font-family:var(--font-display); font-size:14px; font-weight:700; color:var(--white); }
+.proto-tag {
+  font-size:9px; font-weight:700; letter-spacing:2px;
+  color:var(--red); border:1px solid rgba(239,68,68,0.35);
+  padding:3px 8px; border-radius:4px; flex-shrink:0;
+  font-family:var(--font-body);
+}
+.proto-chevron { color:var(--green); font-size:12px; transition:transform 0.3s; flex-shrink:0; }
+.protocol.open .proto-chevron { transform:rotate(180deg); }
+.proto-body { max-height:0; overflow:hidden; transition:max-height 0.3s ease; }
+.protocol.open .proto-body { max-height:600px; }
+.proto-content { padding:16px 22px; border-top:1px solid var(--border); }
+
+/* SCHEDULE */
+.sch-item {
+  display:grid; grid-template-columns:100px 1fr;
+  gap:24px; padding:20px 0;
+  border-bottom:1px solid var(--border2); align-items:start;
+}
+.sch-item:last-child { border-bottom:none; }
+.sch-time { font-family:var(--font-mono); font-size:13px; color:var(--green); padding-top:2px; }
+.sch-task h4 { font-family:var(--font-display); font-size:14px; font-weight:700; color:var(--white); margin-bottom:4px; }
+.sch-task p  { font-size:13px; color:var(--muted); }
+
+/* TIMELINE */
+.tl-item {
+  display:grid; grid-template-columns:130px 1fr;
+  gap:24px; padding:20px 0; border-bottom:1px solid var(--border2);
+}
+.tl-item:last-child { border-bottom:none; }
+.tl-period { font-family:var(--font-mono); font-size:10px; font-weight:500; letter-spacing:2px; color:var(--green); text-transform:uppercase; padding-top:3px; }
+.tl-content h4 { font-family:var(--font-display); font-size:15px; font-weight:700; color:var(--white); margin-bottom:6px; }
+.tl-content p  { font-size:13px; color:var(--muted); line-height:1.6; }
+
+/* COMMANDMENT */
+.commandment {
+  display:grid; grid-template-columns:56px 1fr;
+  gap:24px; padding:28px 0; border-bottom:1px solid var(--border2); align-items:start;
+}
+.commandment:last-child { border-bottom:none; }
+.cmd-num { font-family:var(--font-display); font-size:38px; font-weight:800; color:var(--border); line-height:1; padding-top:4px; }
+.cmd-text p { font-size:14px; color:var(--muted); line-height:1.7; }
+.cmd-text strong { color:var(--white); font-weight:600; }
+
+/* REFRAME */
+.reframe {
+  font-family:var(--font-display); font-size:16px; font-weight:700;
+  padding:20px 0; border-bottom:1px solid var(--border2); line-height:1.4;
+}
+.reframe:last-child { border-bottom:none; }
+.reframe span { color:var(--green); }
+
+/* ═══════════════════════════════════════
+   XP SYSTEM COMPONENTS
+═══════════════════════════════════════ */
+.rank-card {
+  background:var(--s1); border:1px solid var(--border);
+  border-radius:10px; padding:28px;
+  display:grid; grid-template-columns:auto 1fr;
+  gap:24px; align-items:center; margin:24px 0;
+  transition:border-color 0.3s;
+}
+.rank-card:hover { border-color:var(--green); }
+.rank-icon-big { font-size:52px; line-height:1; }
+.rank-name-big { font-family:var(--font-display); font-size:24px; font-weight:800; color:var(--green); margin-bottom:4px; }
+.rank-xp-info  { font-family:var(--font-mono); font-size:12px; color:var(--muted); margin-bottom:12px; }
+.xp-bar-track  { height:4px; background:var(--border); border-radius:2px; overflow:hidden; }
+.xp-bar-fill   { height:100%; background:var(--green); box-shadow:0 0 8px var(--green); border-radius:2px; transition:width 0.7s cubic-bezier(0.4,0,0.2,1); }
+
+.streak-card {
+  background:var(--s1); border:1px solid var(--border);
+  border-radius:10px; padding:24px 28px;
+  display:flex; align-items:center; gap:32px;
+  margin:24px 0; flex-wrap:wrap;
+  transition: all 0.4s;
+}
+.streak-card.glow-7  { box-shadow:0 0 20px rgba(34,197,94,0.12); }
+.streak-card.glow-14 { box-shadow:0 0 30px rgba(34,197,94,0.2); border-color:rgba(34,197,94,0.4); }
+.streak-card.glow-21 { box-shadow:0 0 40px rgba(34,197,94,0.3); border-color:rgba(34,197,94,0.6); background:rgba(34,197,94,0.04); }
+.streak-card.glow-30 { box-shadow:0 0 50px rgba(245,158,11,0.25); border-color:var(--yellow); background:rgba(245,158,11,0.04); }
+
+.streak-number {
+  font-family:var(--font-mono); font-size:64px; font-weight:500;
+  color:var(--green); line-height:1;
+}
+.streak-card.glow-30 .streak-number { color:var(--yellow); }
+.streak-number.pulse { animation:streakPulse 1.5s infinite; }
+@keyframes streakPulse {
+  0%,100%{ text-shadow:0 0 0px transparent; }
+  50%{ text-shadow:0 0 20px var(--green); }
+}
+
+.streak-meta-label { font-size:9px; font-weight:600; letter-spacing:3px; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+.streak-meta-val   { font-family:var(--font-mono); font-size:22px; color:var(--white); }
+
+.mark-btn {
+  margin-left:auto;
+  background:var(--green); border:none; border-radius:8px;
+  color:#0a0a0e; font-family:var(--font-display); font-size:13px; font-weight:700;
+  padding:14px 24px; cursor:pointer; transition:all 0.2s; letter-spacing:0.5px;
+}
+.mark-btn:hover { background:#16a34a; transform:translateY(-1px); }
+.mark-btn:disabled { background:var(--s3); color:var(--muted); cursor:not-allowed; transform:none; }
+
+.xp-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:8px; margin:20px 0; }
+.xp-btn {
+  background:var(--s1); border:1px solid var(--border); border-radius:8px;
+  color:var(--white); padding:14px 16px; cursor:pointer;
+  font-family:var(--font-body); font-size:12px;
+  display:flex; justify-content:space-between; align-items:center; gap:8px;
+  transition:all 0.2s; text-align:left;
+}
+.xp-btn:hover { background:var(--green-10); border-color:var(--green); }
+.xp-btn .xp-amt { font-family:var(--font-mono); font-size:14px; color:var(--green); flex-shrink:0; }
+.xp-btn.neg .xp-amt { color:var(--red); }
+.xp-btn.neg:hover { background:var(--red-10); border-color:var(--red); }
+.xp-btn.locked { opacity:0.3; pointer-events:none; }
+
+/* BADGE */
+.badge-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px; margin:24px 0; }
+.badge-card {
+  background:var(--s1); border:1px solid var(--border); border-radius:8px;
+  padding:20px 12px; text-align:center; cursor:pointer; transition:all 0.25s;
+}
+.badge-card.earned { border-color:var(--green); background:var(--green-10); }
+.badge-card.locked { opacity:0.3; filter:grayscale(1); cursor:not-allowed; pointer-events:none; }
+.badge-card:hover:not(.locked) { transform:translateY(-3px); box-shadow:0 10px 28px rgba(0,0,0,0.35); }
+.badge-icon { font-size:32px; margin-bottom:8px; }
+.badge-name { font-size:9px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--muted); }
+.badge-card.earned .badge-name { color:var(--green); }
+
+/* MILESTONES */
+.ms-row {
+  display:flex; justify-content:space-between; align-items:center;
+  gap:16px; padding:14px 0; border-bottom:1px solid var(--border2); flex-wrap:wrap;
+}
+.ms-row:last-child { border-bottom:none; }
+.ms-name { font-size:13px; color:var(--muted2); flex:1; }
+.ms-xp   { font-family:var(--font-mono); font-size:14px; color:var(--green); }
+.claim-btn {
+  background:transparent; border:1px solid var(--border); border-radius:6px;
+  color:var(--white); font-family:var(--font-body); font-size:11px; font-weight:600;
+  padding:6px 14px; cursor:pointer; transition:all 0.2s; white-space:nowrap;
+}
+.claim-btn:hover { border-color:var(--green); color:var(--green); background:var(--green-10); }
+.claim-btn.claimed { color:var(--muted); border-color:var(--border2); cursor:not-allowed; }
+
+/* BOSS BATTLE */
+.boss-card {
+  background:var(--s2); border:1px solid var(--border);
+  border-radius:10px; padding:24px;
+  margin:12px 0; display:flex; align-items:center; gap:20px;
+  flex-wrap:wrap; transition:all 0.2s;
+}
+.boss-card.claimable { border-color:rgba(245,158,11,0.4); background:var(--yellow-10); }
+.boss-card.boss-done { border-color:rgba(34,197,94,0.3); opacity:0.6; }
+.boss-card.boss-locked { opacity:0.35; }
+.boss-icon { font-size:32px; }
+.boss-info { flex:1; }
+.boss-name { font-family:var(--font-display); font-size:15px; font-weight:700; color:var(--white); margin-bottom:4px; }
+.boss-desc { font-size:12px; color:var(--muted); }
+.boss-xp   { font-family:var(--font-mono); font-size:18px; color:var(--yellow); margin-right:8px; }
+.boss-claim-btn {
+  background:var(--yellow); border:none; border-radius:6px;
+  color:#0a0a0e; font-family:var(--font-display); font-size:12px; font-weight:700;
+  padding:10px 20px; cursor:pointer; transition:all 0.2s; letter-spacing:0.5px;
+}
+.boss-claim-btn:hover { transform:translateY(-1px); box-shadow:0 4px 16px rgba(245,158,11,0.3); }
+.boss-claim-btn:disabled { background:var(--s3); color:var(--muted); cursor:not-allowed; transform:none; box-shadow:none; }
+
+/* ═══════════════════════════════════════
+   LEARNING SYSTEM — PHASE UNLOCK
+═══════════════════════════════════════ */
+.phase-progress-row {
+  display:grid; grid-template-columns:repeat(4,1fr);
+  gap:1px; background:var(--border);
+  border:1px solid var(--border); border-radius:8px; overflow:hidden; margin:24px 0;
+}
+@media(max-width:640px){ .phase-progress-row{ grid-template-columns:repeat(2,1fr); } }
+
+.ph-card {
+  background:var(--s1); padding:20px;
+  position:relative; overflow:hidden;
+}
+.ph-card.active { background:var(--green-10); }
+.ph-card.locked { opacity:0.45; }
+.ph-card.done   { background:rgba(34,197,94,0.05); }
+.ph-num-big { font-family:var(--font-mono); font-size:36px; color:var(--border); line-height:1; margin-bottom:8px; }
+.ph-card.active .ph-num-big { color:var(--green); }
+.ph-card.done   .ph-num-big { color:rgba(34,197,94,0.4); }
+.ph-name { font-size:10px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--muted); }
+.ph-card.active .ph-name { color:var(--green); }
+.ph-days { font-size:11px; color:var(--muted); margin-top:4px; font-family:var(--font-mono); }
+.ph-prog { font-family:var(--font-mono); font-size:10px; color:var(--green); margin-top:8px; }
+.ph-prog-bar { height:2px; background:var(--border); border-radius:1px; margin-top:6px; overflow:hidden; }
+.ph-prog-fill { height:100%; background:var(--green); transition:width 0.5s; }
+
+/* PHASE TASK SECTIONS */
+.phase-section {
+  border:1px solid var(--border); border-radius:10px;
+  overflow:hidden; margin:12px 0;
+}
+.phase-section.locked-phase { opacity:0.35; pointer-events:none; }
+.ps-header {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:20px 24px; cursor:pointer; transition:background 0.2s; gap:16px;
+  background:var(--s1);
+}
+.ps-header:hover { background:var(--s2); }
+.ps-left { flex:1; }
+.ps-title { font-family:var(--font-display); font-size:16px; font-weight:700; color:var(--white); margin-bottom:4px; }
+.ps-sub   { font-size:11px; color:var(--muted); }
+.ps-prog  { font-family:var(--font-mono); font-size:11px; color:var(--green); margin-top:4px; }
+.ps-right { display:flex; align-items:center; gap:12px; flex-shrink:0; }
+.ps-lock  { font-size:16px; }
+.ps-chevron { color:var(--green); font-size:14px; transition:transform 0.3s; }
+.phase-section.open .ps-chevron { transform:rotate(180deg); }
+.ps-body { max-height:0; overflow:hidden; transition:max-height 0.45s cubic-bezier(0.4,0,0.2,1); }
+.phase-section.open .ps-body { max-height:6000px; }
+.ps-content { padding:24px; border-top:1px solid var(--border); }
+
+/* MILESTONE CHECKLIST (outer) */
+.milestone-checks { margin:0 0 24px; }
+.mc-item {
+  display:flex; align-items:flex-start; gap:14px;
+  padding:14px 0; border-bottom:1px solid var(--border2);
+  cursor:pointer; transition:background 0.15s; border-radius:4px;
+}
+.mc-item:last-child { border-bottom:none; }
+.mc-item:hover { padding-left:6px; }
+.mc-box {
+  width:20px; height:20px; border-radius:5px;
+  border:2px solid var(--border); background:transparent;
+  flex-shrink:0; display:flex; align-items:center; justify-content:center;
+  transition:all 0.2s; margin-top:1px;
+}
+.mc-box.checked { background:var(--green); border-color:var(--green); }
+.mc-box.checked::after { content:'✓'; font-size:12px; color:#0a0a0e; font-weight:700; }
+.mc-label { font-size:14px; color:var(--white); flex:1; line-height:1.5; }
+.mc-item.done .mc-label { text-decoration:line-through; color:var(--muted); }
+.mc-xp { font-family:var(--font-mono); font-size:12px; color:var(--green); flex-shrink:0; }
+
+/* DAILY TASKS (inner) */
+.daily-tasks {
+  background:var(--s2); border:1px solid var(--border2);
+  border-radius:6px; padding:16px 20px; margin-top:8px; margin-bottom:4px;
+}
+.dt-title { font-size:9px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:12px; }
+.dt-item {
+  display:flex; align-items:flex-start; gap:10px;
+  padding:8px 0; border-bottom:1px solid var(--border2);
+  cursor:pointer;
+}
+.dt-item:last-child { border-bottom:none; }
+.dt-box {
+  width:16px; height:16px; border-radius:4px;
+  border:1.5px solid var(--border); background:transparent;
+  flex-shrink:0; display:flex; align-items:center; justify-content:center;
+  transition:all 0.2s; margin-top:1px;
+}
+.dt-box.checked { background:var(--green); border-color:var(--green); }
+.dt-box.checked::after { content:'✓'; font-size:9px; color:#0a0a0e; font-weight:700; }
+.dt-label { font-size:12px; color:var(--muted2); flex:1; line-height:1.5; }
+.dt-item.done .dt-label { text-decoration:line-through; color:var(--muted); }
+.dt-day { font-family:var(--font-mono); font-size:10px; color:var(--muted); flex-shrink:0; }
+
+/* ADS RESEARCH BLOCK */
+.ads-block {
+  background:var(--yellow-10);
+  border:1px solid rgba(245,158,11,0.3);
+  border-radius:10px; padding:24px; margin:20px 0;
+}
+.ads-block-title {
+  display:flex; align-items:center; gap:12px; margin-bottom:16px;
+}
+.ads-block-label {
+  font-size:9px; font-weight:700; letter-spacing:2px; text-transform:uppercase;
+  color:var(--yellow); background:rgba(245,158,11,0.15);
+  padding:4px 10px; border-radius:4px; flex-shrink:0;
+}
+.ads-block-name { font-family:var(--font-display); font-size:15px; font-weight:700; color:var(--white); }
+.ads-block-desc { font-size:13px; color:var(--muted2); margin-bottom:16px; line-height:1.6; }
+
+/* ANGLE GRID */
+.angle-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:8px; margin:20px 0; }
+.angle-item {
+  background:var(--s1); border:1px solid var(--border); border-radius:6px;
+  padding:12px 14px; font-size:12px; color:var(--muted2); cursor:pointer;
+  transition:all 0.2s; line-height:1.5; position:relative;
+}
+.angle-item:hover { background:var(--s2); color:var(--white); border-color:var(--green); }
+.angle-item.used { opacity:0.35; text-decoration:line-through; }
+.angle-num { font-family:var(--font-mono); font-size:9px; color:var(--green); margin-bottom:4px; }
+
+.angle-tabs { display:flex; gap:8px; margin-bottom:20px; }
+.angle-tab {
+  background:var(--s2); border:1px solid var(--border); border-radius:6px;
+  color:var(--muted); font-family:var(--font-body); font-size:11px; font-weight:600;
+  padding:8px 16px; cursor:pointer; transition:all 0.2s; letter-spacing:0.5px;
+}
+.angle-tab:hover { border-color:var(--green); color:var(--green); }
+.angle-tab.active { background:var(--green-10); border-color:var(--green); color:var(--green); }
+
+.random-btn {
+  background:var(--green); border:none; border-radius:8px;
+  color:#0a0a0e; font-family:var(--font-display); font-size:13px; font-weight:700;
+  padding:14px 28px; cursor:pointer; transition:all 0.2s; letter-spacing:0.5px;
+  display:flex; align-items:center; gap:8px; margin-bottom:24px;
+}
+.random-btn:hover { background:#16a34a; transform:translateY(-1px); }
+
+/* HOOK BUILDER */
+.hook-builder {
+  background:var(--s2); border:1px solid var(--border);
+  border-radius:10px; padding:24px; margin:24px 0;
+}
+.hb-title { font-family:var(--font-display); font-size:15px; font-weight:700; margin-bottom:16px; }
+.hb-inputs { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:16px; }
+@media(max-width:640px){ .hb-inputs{ grid-template-columns:1fr; } }
+.hb-field label { font-size:9px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--green); display:block; margin-bottom:6px; }
+.hb-input {
+  width:100%; background:var(--s3); border:1px solid var(--border);
+  border-radius:6px; color:var(--white); font-family:var(--font-body);
+  font-size:13px; padding:10px 14px; outline:none; transition:border-color 0.2s;
+}
+.hb-input:focus { border-color:var(--green); }
+.hb-input::placeholder { color:var(--muted); font-style:italic; }
+.hb-output {
+  background:var(--s1); border:1px solid var(--border); border-radius:6px;
+  padding:16px; font-family:var(--font-display); font-size:15px; font-weight:700;
+  color:var(--white); line-height:1.5; min-height:56px;
+  display:flex; align-items:center;
+}
+.hb-output.empty { color:var(--muted); font-style:italic; font-weight:400; font-family:var(--font-body); font-size:13px; }
+
+/* MONETIZATION CHAIN */
+.money-chain { margin:24px 0; }
+.mc-stage {
+  background:var(--s1); border:1px solid var(--border);
+  border-radius:10px; padding:22px 24px; margin-bottom:8px;
+  display:flex; align-items:flex-start; gap:20px;
+  transition:all 0.2s; position:relative;
+}
+.mc-stage::after {
+  content:'↓'; position:absolute; bottom:-20px; left:50%;
+  transform:translateX(-50%); color:var(--border); font-size:16px;
+  z-index:1;
+}
+.mc-stage:last-child::after { display:none; }
+.mc-stage.stage-active { border-color:rgba(34,197,94,0.4); background:var(--green-10); }
+.mc-stage.stage-done   { opacity:0.6; }
+.mc-stage.stage-locked { opacity:0.35; }
+.mc-stage-icon { font-size:28px; flex-shrink:0; }
+.mc-stage-info { flex:1; }
+.mc-stage-name { font-family:var(--font-display); font-size:16px; font-weight:700; color:var(--white); margin-bottom:4px; }
+.mc-stage-desc { font-size:13px; color:var(--muted); line-height:1.6; }
+.mc-stage-badge {
+  font-family:var(--font-mono); font-size:10px; font-weight:500;
+  padding:4px 10px; border-radius:4px; align-self:flex-start; flex-shrink:0;
+}
+.badge-active { background:var(--green-18); color:var(--green); border:1px solid rgba(34,197,94,0.3); }
+.badge-locked { background:var(--s3); color:var(--muted); border:1px solid var(--border); }
+.badge-done   { background:rgba(34,197,94,0.08); color:rgba(34,197,94,0.6); border:1px solid rgba(34,197,94,0.15); }
+
+.consult-counter {
+  font-family:var(--font-mono); font-size:13px; color:var(--green);
+  margin-top:8px; display:flex; align-items:center; gap:8px;
+}
+
+/* FOMO TRACKER */
+.fomo-input-row {
+  display:flex; gap:10px; margin-bottom:20px;
+}
+.fomo-text-input {
+  flex:1; background:var(--s2); border:1px solid var(--border);
+  border-radius:8px; color:var(--white); font-family:var(--font-body);
+  font-size:13px; padding:12px 16px; outline:none; transition:border-color 0.2s;
+}
+.fomo-text-input:focus { border-color:var(--green); }
+.fomo-text-input::placeholder { color:var(--muted); font-style:italic; }
+.fomo-add-btn {
+  background:var(--green); border:none; border-radius:8px;
+  color:#0a0a0e; font-family:var(--font-display); font-size:12px; font-weight:700;
+  padding:12px 20px; cursor:pointer; transition:all 0.2s; white-space:nowrap;
+}
+.fomo-add-btn:hover { background:#16a34a; }
+.fomo-list { display:flex; flex-direction:column; gap:8px; }
+.fomo-item {
+  background:var(--s2); border:1px solid var(--border); border-radius:8px;
+  padding:16px 20px; display:flex; align-items:center; gap:16px;
+}
+.fomo-item-text { flex:1; font-size:13px; color:var(--white); }
+.fomo-item-date { font-family:var(--font-mono); font-size:10px; color:var(--muted); flex-shrink:0; }
+.fomo-actions { display:flex; gap:8px; flex-shrink:0; }
+.fomo-yes { background:var(--green-10); border:1px solid rgba(34,197,94,0.3); border-radius:5px; color:var(--green); font-size:11px; font-weight:600; padding:5px 10px; cursor:pointer; transition:all 0.2s; }
+.fomo-no  { background:var(--red-10); border:1px solid rgba(239,68,68,0.3); border-radius:5px; color:var(--red); font-size:11px; font-weight:600; padding:5px 10px; cursor:pointer; transition:all 0.2s; }
+
+/* WEEKLY DEBRIEF */
+.debrief-form { display:flex; flex-direction:column; gap:16px; margin:24px 0; }
+.db-field label { font-size:9px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--green); display:block; margin-bottom:8px; }
+.db-textarea {
+  width:100%; background:var(--s2); border:1px solid var(--border);
+  border-radius:8px; color:var(--white); font-family:var(--font-body);
+  font-size:13px; padding:12px 16px; outline:none; resize:vertical;
+  min-height:80px; transition:border-color 0.2s; line-height:1.6;
+}
+.db-textarea:focus { border-color:var(--green); }
+.db-textarea::placeholder { color:var(--muted); font-style:italic; }
+.db-save-btn {
+  background:var(--green); border:none; border-radius:8px;
+  color:#0a0a0e; font-family:var(--font-display); font-size:13px; font-weight:700;
+  padding:14px 28px; cursor:pointer; transition:all 0.2s; letter-spacing:0.5px;
+  align-self:flex-start;
+}
+.db-save-btn:hover { background:#16a34a; transform:translateY(-1px); }
+.debrief-history { margin-top:40px; }
+.db-entry {
+  background:var(--s2); border:1px solid var(--border); border-radius:8px;
+  padding:20px; margin-bottom:12px;
+}
+.db-entry-date { font-family:var(--font-mono); font-size:10px; color:var(--green); margin-bottom:12px; letter-spacing:1px; }
+.db-entry-field { margin-bottom:10px; }
+.db-entry-label { font-size:9px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+.db-entry-text  { font-size:13px; color:var(--muted2); line-height:1.6; }
+
+/* PENALTY MODAL */
+#penalty-modal {
+  position:fixed; inset:0;
+  background:rgba(0,0,0,0.85);
+  z-index:9996; display:flex;
+  align-items:center; justify-content:center;
+  opacity:0; pointer-events:none; transition:opacity 0.3s;
+}
+#penalty-modal.show { opacity:1; pointer-events:all; }
+.penalty-box {
+  background:var(--s2); border:1px solid rgba(239,68,68,0.3);
+  border-radius:16px; padding:40px; max-width:460px; width:90%;
+  box-shadow:0 32px 64px rgba(0,0,0,0.6);
+}
+.penalty-title { font-family:var(--font-display); font-size:20px; font-weight:800; color:var(--red); margin-bottom:8px; }
+.penalty-q     { font-size:14px; color:var(--white); margin-bottom:20px; line-height:1.6; font-style:italic; }
+.penalty-input {
+  width:100%; background:var(--s3); border:1px solid var(--border);
+  border-radius:8px; color:var(--white); font-family:var(--font-body);
+  font-size:13px; padding:12px 16px; outline:none;
+  transition:border-color 0.2s; margin-bottom:12px;
+}
+.penalty-input:focus { border-color:var(--red); }
+.penalty-cta {
+  font-size:13px; color:var(--muted2); margin-bottom:20px; line-height:1.6;
+}
+.penalty-confirm {
+  background:var(--red); border:none; border-radius:8px;
+  color:var(--white); font-family:var(--font-display); font-size:13px; font-weight:700;
+  padding:14px 24px; cursor:pointer; transition:all 0.2s; width:100%;
+}
+.penalty-confirm:hover { background:#dc2626; }
+
+/* PRACTICE MODE */
+.practice-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,0.95);
+  z-index:9995; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  opacity:0; pointer-events:none; transition:opacity 0.3s;
+  padding:40px;
+}
+.practice-overlay.show { opacity:1; pointer-events:all; }
+.practice-q {
+  font-family:var(--font-display); font-size:clamp(20px,4vw,32px); font-weight:800;
+  color:var(--white); text-align:center; max-width:680px;
+  margin-bottom:48px; line-height:1.3;
+}
+.practice-reveal-btn {
+  background:transparent; border:1px solid var(--green); border-radius:8px;
+  color:var(--green); font-family:var(--font-display); font-size:14px; font-weight:700;
+  padding:14px 32px; cursor:pointer; transition:all 0.2s; margin-bottom:32px;
+}
+.practice-reveal-btn:hover { background:var(--green-10); }
+.practice-answer {
+  background:var(--s2); border:1px solid var(--border); border-radius:10px;
+  padding:24px; max-width:680px; width:100%; font-size:14px; color:var(--muted2);
+  line-height:1.7; filter:blur(8px); transition:filter 0.4s;
+}
+.practice-answer.revealed { filter:blur(0); }
+.practice-close {
+  margin-top:32px;
+  background:transparent; border:1px solid var(--border); border-radius:6px;
+  color:var(--muted); font-family:var(--font-body); font-size:12px; font-weight:600;
+  padding:10px 20px; cursor:pointer; transition:all 0.2s;
+}
+.practice-close:hover { border-color:var(--muted); color:var(--white); }
+
+/* BACK TO TOP */
+#back-top {
+  position:fixed; bottom:24px; right:24px;
+  width:42px; height:42px; background:var(--s1);
+  border:1px solid var(--border); border-radius:8px;
+  color:var(--green); cursor:pointer; font-size:16px;
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; transition:all 0.3s; z-index:400;
+}
+#back-top.show { opacity:1; }
+#back-top:hover { border-color:var(--green); background:var(--green-10); }
+
+/* RESET BTN */
+.reset-btn {
+  background:transparent; border:1px solid rgba(239,68,68,0.3); border-radius:6px;
+  color:var(--red); font-family:var(--font-body); font-size:11px;
+  padding:8px 16px; cursor:pointer; transition:all 0.2s; margin-top:24px;
+}
+.reset-btn:hover { background:var(--red-10); border-color:var(--red); }
+
+/* PHASE BADGE INLINE */
+.phase-badge-inline {
+  display:inline-flex; align-items:center; gap:6px;
+  background:var(--green-10); border:1px solid rgba(34,197,94,0.3);
+  border-radius:20px; padding:4px 12px;
+  font-size:10px; font-weight:700; color:var(--green);
+  letter-spacing:1px; text-transform:uppercase;
+  font-family:var(--font-body);
+}
+
+/* FOOTER */
+footer {
+  border-top:1px solid var(--border); padding:40px 60px;
+  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;
+}
+@media(max-width:640px){ footer{ padding:28px 20px; } }
+.f-brand { font-family:var(--font-display); font-size:16px; font-weight:800; color:var(--green); }
+.f-text  { font-family:var(--font-mono); font-size:11px; color:var(--muted); letter-spacing:1px; }
+</style>
+</head>
+<body>
+
+<div id="scroll-bar"></div>
+<div id="toast"><div id="toast-head"></div><div class="toast-body" id="toast-body"></div></div>
+
+<!-- RANK UP OVERLAY -->
+<div id="rankup-overlay">
+  <div class="rankup-icon" id="ru-icon">🔥</div>
+  <div class="rankup-title" id="ru-title">RANK UP</div>
+  <div class="rankup-sub" id="ru-sub">TAP TO CONTINUE</div>
+</div>
+
+<!-- START DATE MODAL -->
+<div id="start-modal">
+  <div class="modal-box">
+    <div class="modal-title">When did you start?</div>
+    <div class="modal-sub">Set your Day 1. This calculates your current day, phase, and progress automatically. You only set this once.</div>
+    <input type="date" class="modal-input" id="start-date-input" />
+    <button class="modal-btn" onclick="setStartDate()">Lock It In →</button>
+  </div>
+</div>
+
+<!-- PENALTY MODAL -->
+<div id="penalty-modal">
+  <div class="penalty-box">
+    <div class="penalty-title">−50 XP</div>
+    <div class="penalty-q">"I chose planning over posting. What am I actually avoiding?"</div>
+    <input type="text" class="penalty-input" id="penalty-input" placeholder="Name the thing you're avoiding..." />
+    <div class="penalty-cta">Now open your non-negotiable. Do that one thing. That's the move.</div>
+    <button class="penalty-confirm" onclick="confirmPenalty()">Named It. Moving On.</button>
+  </div>
+</div>
+
+<!-- PRACTICE OVERLAY -->
+<div id="practice-overlay" class="practice-overlay">
+  <div class="practice-q" id="practice-q"></div>
+  <button class="practice-reveal-btn" onclick="revealAnswer()">Reveal Answer</button>
+  <div class="practice-answer" id="practice-answer"></div>
+  <button class="practice-close" onclick="closePractice()">← Back to Objections</button>
+</div>
+
+<!-- BACK TO TOP -->
+<button id="back-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top">↑</button>
+
+<!-- ════════════════════════
+     HOME SCREEN
+════════════════════════ -->
+<div id="home">
+  <div class="home-inner">
+
+    <div class="home-topbar">
+      <div class="home-brand">Warzone · Alfred Protocol · 2026</div>
+      <div class="home-date" id="live-date"></div>
+    </div>
+
+    <div class="home-hero">
+      <h1 class="home-h1">WAR<span>ZONE</span></h1>
+      <div class="daily-brief" id="daily-brief"></div>
+    </div>
+
+    <!-- Dashboard Cards -->
+    <div class="dash-grid" style="margin-bottom:12px;">
+      <div class="dc">
+        <div class="dc-label">Total XP</div>
+        <div class="dc-value" id="dash-xp">0</div>
+        <div class="dc-sub">points earned</div>
+      </div>
+      <div class="dc">
+        <div class="dc-label">Rank</div>
+        <div class="dc-value" id="dash-rank" style="font-size:18px;line-height:1.3;">🪖 Recruit</div>
+        <div class="dc-sub" id="dash-next">500 XP to Soldier</div>
+      </div>
+      <div class="dc">
+        <div class="dc-label">Streak</div>
+        <div class="dc-value" id="dash-streak">0</div>
+        <div class="dc-sub" id="dash-mult">1× multiplier</div>
+      </div>
+      <div class="dc" id="dash-day-card" onclick="openStartModal()" style="cursor:pointer;">
+        <div class="dc-label">Day</div>
+        <div class="dc-value" id="dash-day">—</div>
+        <div class="dc-sub" id="dash-phase-label">Set start date</div>
+      </div>
+    </div>
+
+    <!-- War Orders -->
+    <div class="war-orders">
+      <div class="wo-header">
+        <div class="wo-title">Today's War Orders</div>
+        <div class="wo-sealed" id="wo-sealed-label">0/3 complete</div>
+      </div>
+      <div class="wo-grid">
+        <div class="wo-cell">
+          <div class="wo-cell-label">
+            <div class="wo-check" id="wo-check-0" onclick="toggleWO(0)"></div>
+            Non-Negotiable
+          </div>
+          <input class="wo-input" id="inp-nonneg" placeholder="What must happen today…" />
+        </div>
+        <div class="wo-cell">
+          <div class="wo-cell-label">
+            <div class="wo-check" id="wo-check-1" onclick="toggleWO(1)"></div>
+            Learning Topic
+          </div>
+          <input class="wo-input" id="inp-learn" placeholder="Tonight's locked topic…" />
+        </div>
+        <div class="wo-cell">
+          <div class="wo-cell-label">
+            <div class="wo-check" id="wo-check-2" onclick="toggleWO(2)"></div>
+            Content Idea
+          </div>
+          <input class="wo-input" id="inp-content" placeholder="Tomorrow's video topic…" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Deploy -->
+    <div style="margin-bottom:12px;">
+      <span class="deploy-label">Quick Deploy:</span>
+    </div>
+    <div class="quick-deploy">
+      <button class="deploy-btn" onclick="goToProtocol('pr1')">🧠 Brain Fog</button>
+      <button class="deploy-btn" onclick="goToProtocol('pr2')">🔁 Planning Loop</button>
+      <button class="deploy-btn" onclick="goToProtocol('pr6')">📉 Comparison Spiral</button>
+    </div>
+
+    <!-- Module Grid -->
+    <div class="modules-title">Command Modules</div>
+    <div class="module-grid">
+      <div class="mod-card" onclick="openModule('m01')">
+        <div class="mod-num">01</div>
+        <div class="mod-icon">🎯</div>
+        <div class="mod-name">The Mission</div>
+        <div class="mod-desc">North star, filter question, proof case, playing field.</div>
+        <div class="mod-status"><span class="status-dot"></span>Always active</div>
+      </div>
+      <div class="mod-card" onclick="openModule('m02')">
+        <div class="mod-num">02</div>
+        <div class="mod-icon">⚡</div>
+        <div class="mod-name">Daily System</div>
+        <div class="mod-desc">Pre-decided schedule. No thinking required.</div>
+        <div class="mod-status" id="mod-status-02"><span class="status-dot"></span>Today's sequence</div>
+      </div>
+      <div class="mod-card" onclick="openModule('m03')">
+        <div class="mod-num">03</div>
+        <div class="mod-icon">📡</div>
+        <div class="mod-name">Content Arsenal</div>
+        <div class="mod-desc">30 angles. Hook builder. Random angle picker.</div>
+        <div class="mod-status" id="mod-status-03">0 / 30 angles used</div>
+      </div>
+      <div class="mod-card" onclick="openModule('m04')">
+        <div class="mod-num">04</div>
+        <div class="mod-icon">📚</div>
+        <div class="mod-name">Learning System</div>
+        <div class="mod-desc">4 phases. Unlock chain. Daily task checklists.</div>
+        <div class="mod-status" id="mod-status-04"><span class="status-dot"></span>Phase 1 active</div>
+      </div>
+      <div class="mod-card" onclick="openModule('m05')">
+        <div class="mod-num">05</div>
+        <div class="mod-icon">🏆</div>
+        <div class="mod-name">XP + Rank</div>
+        <div class="mod-desc">Earn, streak, boss battles, rank-up celebrations.</div>
+        <div class="mod-status" id="mod-status-05"><span class="status-dot"></span>0 XP · Recruit</div>
+      </div>
+      <div class="mod-card" onclick="openModule('m06')">
+        <div class="mod-num">06</div>
+        <div class="mod-icon">🛡️</div>
+        <div class="mod-name">FOMO Protocol</div>
+        <div class="mod-desc">Filter. Capture. 72-hour rule. Friday review.</div>
+        <div class="mod-status muted">Reference</div>
+      </div>
+      <div class="mod-card" onclick="openModule('m07')">
+        <div class="mod-num">07</div>
+        <div class="mod-icon">🔇</div>
+        <div class="mod-name">Noise Filter</div>
+        <div class="mod-desc">Real work vs fake work. The 30-day rule.</div>
+        <div class="mod-status muted">Reference</div>
+      </div>
+      <div class="mod-card" onclick="openModule('m08')">
+        <div class="mod-num">08</div>
+        <div class="mod-icon">💰</div>
+        <div class="mod-name">Monetization</div>
+        <div class="mod-desc">Revenue unlock chain. Live stage tracker.</div>
+        <div class="mod-status" id="mod-status-08"><span class="status-dot"></span>Phase 1–3 active</div>
+      </div>
+      <div class="mod-card" onclick="openModule('m09')">
+        <div class="mod-num">09</div>
+        <div class="mod-icon">🗡️</div>
+        <div class="mod-name">Objection Bank</div>
+        <div class="mod-desc">Every hard question. Practice mode drill.</div>
+        <div class="mod-status muted">Reference + Drill</div>
+      </div>
+      <div class="mod-card emergency" onclick="openModule('m10')">
+        <div class="mod-num">10</div>
+        <div class="mod-icon">🚨</div>
+        <div class="mod-name">ADHD Protocols</div>
+        <div class="mod-desc">Emergency. Brain breaks. Exact steps. Deploy now.</div>
+        <div class="mod-status" style="color:var(--red);">Emergency access</div>
+      </div>
+      <div class="mod-card" onclick="openModule('m11')">
+        <div class="mod-num">11</div>
+        <div class="mod-icon">⚔️</div>
+        <div class="mod-name">Commandments</div>
+        <div class="mod-desc">Who you are becoming. Read when you forget.</div>
+        <div class="mod-status muted">Identity</div>
+      </div>
+      <div class="mod-card" onclick="openModule('m12')">
+        <div class="mod-num">12</div>
+        <div class="mod-icon">📋</div>
+        <div class="mod-name">Weekly Debrief</div>
+        <div class="mod-desc">Friday review. Growth log. What worked, what broke.</div>
+        <div class="mod-status" id="mod-status-12">No entries yet</div>
+      </div>
+    </div>
+
+  </div><!-- /home-inner -->
+  <footer>
+    <span class="f-brand">Warzone</span>
+    <span class="f-text">Akash · Chittagong · Alfred Protocol · 2026</span>
+  </footer>
+</div><!-- /home -->
+
+
+<!-- ════════════════════════
+     MODULE 01 — THE MISSION
+════════════════════════ -->
+<div id="m01" class="module-view">
+  <div class="mv-topbar">
+    <button class="back-btn" onclick="closeModule()">← Back</button>
+    <div class="mv-breadcrumb">Warzone / <span>The Mission</span></div>
+  </div>
+  <div class="mv-content">
+    <div class="mv-part"><span class="mv-part-num">01 / The Mission</span><div class="mv-divider"></div></div>
+    <h2 class="mv-h1">Who you are.<br>What you protect.</h2>
+    <p class="mv-desc">One sentence governs everything. Build from this or build nothing.</p>
+
+    <div class="callout">
+      <div class="callout-label">North Star</div>
+      <p style="font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--white);line-height:1.4;">"I help people get chosen — by teaching them positioning, persuasion, and the psychology of trust."</p>
+    </div>
+
+    <div class="sec-subtitle">The Filter Question</div>
+    <div class="highlight-box" style="font-size:17px;font-family:var(--font-display);font-weight:700;color:var(--white);">
+      "Does this make me better at helping people get chosen?"<br>
+      <span style="font-size:13px;font-weight:400;font-family:var(--font-body);color:var(--muted);">YES → consider it. NO → close it. Not later. Right now.</span>
+    </div>
+
+    <div class="sec-subtitle">Playing Field</div>
+    <div class="two-col">
+      <div class="col-card yes">
+        <div class="col-label">✓ Your Territory</div>
+        <ul class="list">
+          <li>Psychology of trust</li>
+          <li>Positioning</li>
+          <li>Persuasion</li>
+          <li>Funnel systems</li>
+          <li>Customer decision-making</li>
+          <li>AI as a tool (never a topic)</li>
+        </ul>
+      </div>
+      <div class="col-card no">
+        <div class="col-label">✕ Not Your Game</div>
+        <ul class="list">
+          <li>Facebook ads / paid media (study to contrast, not practice)</li>
+          <li>Graphic design / UI UX</li>
+          <li>E-commerce / dropshipping</li>
+          <li>AI tools tutorials (as content)</li>
+          <li>Generic branding tips</li>
+          <li>Any new skill that appears impulsively</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="sec-subtitle">Your Proof</div>
+    <div class="callout">
+      <div class="callout-label">Primary Proof Case</div>
+      <p><strong>Dr. Anisur Rahman Rasel — Pediatric Specialist, Feni.</strong></p>
+      <p style="color:var(--green);font-size:13px;margin:6px 0;font-family:var(--font-mono);">30 new patients/month · Zero paid ads · 5 months · Pure positioning.</p>
+      <p>This is your certification. Use it every time someone asks why they should listen to you.</p>
+    </div>
+
+    <div class="highlight-box">
+      <strong>When challenged, say this:</strong><br>
+      "I haven't made crores yet. But I helped a doctor in Feni get 30 new patients every month with zero ad spend in 5 months — just positioning. I'm teaching the thinking behind that."
+    </div>
+
+    <div class="sec-subtitle">Instagram Bio (Locked)</div>
+    <div class="callout">
+      <div class="callout-label">Confirmed Bio</div>
+      <p style="font-family:var(--font-display);font-weight:700;font-size:17px;color:var(--white);">I help you turn your skill into income.</p>
+      <p style="color:var(--muted);font-size:13px;margin-top:4px;">Positioning · Persuasion · Trust Psychology · DM for consultation.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════
+     MODULE 02 — DAILY SYSTEM
+════════════════════════ -->
+<div id="m02" class="module-view">
+  <div class="mv-topbar">
+    <button class="back-btn" onclick="closeModule()">← Back</button>
+    <div class="mv-breadcrumb">Warzone / <span>Daily System</span></div>
+  </div>
+  <div class="mv-content">
+    <div class="mv-part"><span class="mv-part-num">02 / Daily System</span><div class="mv-divider"></div></div>
+    <h2 class="mv-h1">Pre-decided.<br>No thinking required.</h2>
+    <p class="mv-desc">Execute the sequence. Thinking about what to do is a failure mode, not a feature.</p>
+
+    <div class="sch-item">
+      <div class="sch-time">09:00</div>
+      <div class="sch-task"><h4>Create + Post — Non-Negotiable</h4><p>Write. Shoot. Post. 20 min max to write. One take. No editing. Day is won if this happens — regardless of everything else.</p></div>
+    </div>
+    <div class="sch-item">
+      <div class="sch-time">10:00</div>
+      <div class="sch-task"><h4>Engage</h4><p>Reply to every comment and DM. Build the relationship. 30 minutes max.</p></div>
+    </div>
+    <div class="sch-item">
+      <div class="sch-time">10:30</div>
+      <div class="sch-task"><h4>Outreach / Consultation</h4><p>Unlocks Phase 4 only. One real human interaction. Not planning. Not research.</p></div>
+    </div>
+    <div class="sch-item">
+      <div class="sch-time">11:30</div>
+      <div class="sch-task"><h4>System Building</h4><p>Workshop content, learning materials, or business building block.</p></div>
+    </div>
+    <div class="sch-item">
+      <div class="sch-time">Evening</div>
+      <div class="sch-task"><h4>Learn — Pre-Decided Topic Only</h4><p>Go as deep as you want. One topic, locked the night before. No jumping mid-session.</p></div>
+    </div>
+    <div class="sch-item">
+      <div class="sch-time">Night</div>
+      <div class="sch-task"><h4>2-Minute Planning — Three Lines</h4><p>Tomorrow's non-negotiable · Learning topic · Content idea. Write them. Close the app. Sleep.</p></div>
+    </div>
+
+    <div class="sec-subtitle">When Everything Breaks</div>
+    <div class="callout">
+      <div class="callout-label">Minimum Viable Day</div>
+      <ul class="list">
+        <li><strong>One non-negotiable:</strong> Post content. Almost always.</li>
+        <li><strong>One flexible:</strong> Consultation, outreach, workshop building.</li>
+        <li><strong>One if-time:</strong> Everything else.</li>
+      </ul>
+      <p style="margin-top:12px;color:var(--green);font-size:13px;font-family:var(--font-mono);">One post published beats a perfect plan that got interrupted.</p>
+    </div>
+
+    <div class="sec-subtitle">Friday Review Cadence</div>
+    <div class="callout">
+      <div class="callout-label">Weekly Ritual</div>
+      <p>Every Friday — 20 minutes only. Check FOMO captures. Review what worked. Lock next week's focus. No replanning from scratch. Use the Weekly Debrief module.</p>
+    </div>
+  </div>
+</div>
+
+
+<!-- ════════════════════════
+     MODULE 03 — CONTENT ARSENAL
+════════════════════════ -->
+<div id="m03" class="module-view">
+  <div class="mv-topbar">
+    <button class="back-btn" onclick="closeModule()">← Back</button>
+    <div class="mv-breadcrumb">Warzone / <span>Content Arsenal</span></div>
+  </div>
+  <div class="mv-content">
+    <div class="mv-part"><span class="mv-part-num">03 / Content Arsenal</span><div class="mv-divider"></div></div>
+    <h2 class="mv-h1">30 angles.<br>One format. Daily.</h2>
+    <p class="mv-desc">The topic is always the same: why people get chosen. The angle changes every day.</p>
+
+    <div class="callout">
+      <div class="callout-label">Hook Formula — Non-Negotiable</div>
+      <p><strong>Name the pain → Invert the assumption → Deliver the truth.</strong></p>
+      <p style="margin-top:8px;color:var(--muted);font-size:13px;">Talking head. Raw. One take. No editing. 60–90 seconds. Captions always. Post daily.</p>
+    </div>
+
+    <div class="sec-subtitle">Hook Builder</div>
+    <div class="hook-builder">
+      <div class="hb-title">Build Your Hook</div>
+      <div class="hb-inputs">
+        <div class="hb-field">
+          <label>Pain</label>
+          <input class="hb-input" id="hb-pain" placeholder="The struggle they feel…" oninput="buildHook()" />
+        </div>
+        <div class="hb-field">
+          <label>Inverted Assumption</label>
+          <input class="hb-input" id="hb-invert" placeholder="What they think is the answer…" oninput="buildHook()" />
+        </div>
+        <div class="hb-field">
+          <label>Truth</label>
+          <input class="hb-input" id="hb-truth" placeholder="What actually works…" oninput="buildHook()" />
+        </div>
+      </div>
+      <div class="hb-output empty" id="hb-output">Your hook will appear here…</div>
+    </div>
+
+    <div class="sec-subtitle" style="margin-top:40px;">30 Content Angles</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+      <div class="angle-tabs">
+        <button class="angle-tab active" onclick="filterAngles('all',this)">All</button>
+        <button class="angle-tab" onclick="filterAngles('tofu',this)">TOFU</button>
+        <button class="angle-tab" onclick="filterAngles('mofu',this)">MOFU</button>
+      </div>
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted)" id="angles-used-count">0 / 30 used</div>
+    </div>
+    <button class="random-btn" onclick="pickRandomAngle()">🎲 Pick My Angle</button>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:16px;font-style:italic;">Click an angle to mark it used. Used angles are crossed out. Today's angle highlights in green.</p>
+    <div class="angle-grid" id="angle-grid"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════
+     MODULE 04 — LEARNING SYSTEM
+════════════════════════ -->
+<div id="m04" class="module-view">
+  <div class="mv-topbar">
+    <button class="back-btn" onclick="closeModule()">← Back</button>
+    <div class="mv-breadcrumb">Warzone / <span>Learning System</span></div>
+  </div>
+  <div class="mv-content">
+    <div class="mv-part"><span class="mv-part-num">04 / Learning System</span><div class="mv-divider"></div></div>
+    <h2 class="mv-h1">4 phases.<br>40 days. Unlock chain.</h2>
+    <p class="mv-desc">Complete Phase 1 to unlock Phase 2. No skipping. Every phase badge earned feeds the next.</p>
+
+    <div class="callout">
+      <div class="callout-label">Daily Learning Sentence — Write Every Night</div>
+      <p style="font-family:var(--font-display);font-weight:700;color:var(--white);">"Tomorrow I will learn [concept] from [source] so that I can [video or consultation skill]."</p>
+      <p style="margin-top:6px;font-size:13px;">No sentence = learning session stays closed tomorrow.</p>
+    </div>
+
+    <div class="sec-subtitle">Phase Progress</div>
+    <div class="phase-progress-row" id="phase-progress-row">
+      <div class="ph-card active" id="ph-card-0">
+        <div class="ph-num-big">01</div>
+        <div class="ph-name">Funnels</div>
+        <div class="ph-days">Days 1–10</div>
+        <div class="ph-prog" id="ph-prog-0">0/14 tasks</div>
+        <div class="ph-prog-bar"><div class="ph-prog-fill" id="ph-fill-0" style="width:0%"></div></div>
+      </div>
+      <div class="ph-card locked" id="ph-card-1">
+        <div class="ph-num-big">02</div>
+        <div class="ph-name">Positioning</div>
+        <div class="ph-days">Days 11–20</div>
+        <div class="ph-prog" id="ph-prog-1">Locked</div>
+        <div class="ph-prog-bar"><div class="ph-prog-fill" id="ph-fill-1" style="width:0%"></div></div>
+      </div>
+      <div class="ph-card locked" id="ph-card-2">
+        <div class="ph-num-big">03</div>
+        <div class="ph-name">Persuasion</div>
+        <div class="ph-days">Days 21–35</div>
+        <div class="ph-prog" id="ph-prog-2">Locked</div>
+        <div class="ph-prog-bar"><div class="ph-prog-fill" id="ph-fill-2" style="width:0%"></div></div>
+      </div>
+      <div class="ph-card locked" id="ph-card-3">
+        <div class="ph-num-big">04</div>
+        <div class="ph-name">Outreach</div>
+        <div class="ph-days">Days 36–40</div>
+        <div class="ph-prog" id="ph-prog-3">Locked</div>
+        <div class="ph-prog-bar"><div class="ph-prog-fill" id="ph-fill-3" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="sec-subtitle">TOFU / MOFU Rules</div>
+    <table class="data-table">
+      <tr><th>Phase</th><th>TOFU %</th><th>MOFU %</th><th>Condition</th></tr>
+      <tr><td><strong>Phase 1–2</strong></td><td style="color:var(--green);font-family:var(--font-mono);">100%</td><td>0%</td><td>Always</td></tr>
+      <tr><td><strong>Phase 3 (before 300 followers)</strong></td><td style="color:var(--green);font-family:var(--font-mono);">100%</td><td>0%</td><td>Stay TOFU</td></tr>
+      <tr><td><strong>Phase 3 (after 300 followers)</strong></td><td style="font-family:var(--font-mono);">70%</td><td>30%</td><td>Consult series begins</td></tr>
+      <tr><td><strong>Phase 4</strong></td><td style="font-family:var(--font-mono);">60%</td><td>40%</td><td>Building in public</td></tr>
+    </table>
+
+    <div class="sec-subtitle" style="margin-top:40px;">Phase Detail + Checklists</div>
+
+    <!-- PHASE 1 -->
+    <div class="phase-section" id="ps-0">
+      <div class="ps-header" onclick="togglePhase(0)">
+        <div class="ps-left">
+          <div class="ps-title">Phase 1 — Funnel Systems</div>
+          <div class="ps-sub">Days 1–10 · DotCom Secrets · Nik Setting · Profile Funnel</div>
+          <div class="ps-prog" id="ps-prog-0">0 / 14 tasks complete</div>
+        </div>
+        <div class="ps-right">
+          <div class="ps-lock" id="ps-lock-0">🔓</div>
+          <div class="ps-chevron">▾</div>
+        </div>
+      </div>
+      <div class="ps-body">
+        <div class="ps-content">
+
+          <div class="callout">
+            <div class="callout-label">Content Series</div>
+            <p><strong>"The Funnel Nobody Shows You"</strong> — 10 videos · 100% TOFU · One per day</p>
+          </div>
+
+          <div class="sec-subtitle">Phase Milestones</div>
+          <div class="milestone-checks" id="mc-0"></div>
+
+          <div class="sec-subtitle">Primary Sources</div>
+          <table class="data-table">
+            <tr><th>Source</th><th>What to Extract</th></tr>
+            <tr><td><strong>DotCom Secrets</strong> — Brunson</td><td>Value Ladder + funnel stages. One chapter per day. Extract one mechanism. Write it in one line.</td></tr>
+            <tr><td><strong>Nik Setting</strong></td><td>Study his Instagram as a live case study. Ask: "What is this designed to make the viewer feel or do?" Draw the funnel on paper.</td></tr>
+            <tr><td><strong>SooWei Goh</strong></td><td>Map how his profile funnel connects YouTube → Instagram → DM → call.</td></tr>
+          </table>
+
+          <div class="sec-subtitle">Boss Battle</div>
+          <div class="boss-card boss-locked" id="boss-0">
+            <div class="boss-icon">⚔️</div>
+            <div class="boss-info">
+              <div class="boss-name">Funnel Architect Challenge</div>
+              <div class="boss-desc">Post 8 of 10 days + Draw a complete funnel on paper without notes → Claim reward</div>
+            </div>
+            <div class="boss-xp">+200</div>
+            <button class="boss-claim-btn" disabled id="boss-btn-0" onclick="claimBoss(0,'Funnel Architect',200)">Locked</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- PHASE 2 -->
+    <div class="phase-section locked-phase" id="ps-1">
+      <div class="ps-header" onclick="togglePhase(1)">
+        <div class="ps-left">
+          <div class="ps-title">Phase 2 — Positioning + Authority</div>
+          <div class="ps-sub">Days 11–20 · Positioning/Ries & Trout · Laws of Human Nature · Hormozi</div>
+          <div class="ps-prog" id="ps-prog-1">0 / 16 tasks complete</div>
+        </div>
+        <div class="ps-right">
+          <div class="ps-lock" id="ps-lock-1">🔒</div>
+          <div class="ps-chevron">▾</div>
+        </div>
+      </div>
+      <div class="ps-body">
+        <div class="ps-content">
+
+          <div class="callout">
+            <div class="callout-label">Content Series</div>
+            <p><strong>"Why Nobody Knows You Exist"</strong> — 10 videos · 100% TOFU · One per day</p>
+          </div>
+
+          <div class="callout yellow">
+            <div class="callout-label">Competitive Intelligence Block — One-Time Only</div>
+            <p><strong>Why Positioning Beats Ads (Study Block)</strong></p>
+            <p style="margin-top:6px;font-size:13px;">Understand ads well enough to show clients why positioning must come first. Not a skill. A contrast argument. Study once, armed forever.</p>
+          </div>
+
+          <div class="sec-subtitle">Phase Milestones</div>
+          <div class="milestone-checks" id="mc-1"></div>
+
+          <div class="sec-subtitle">Ads Research Block (Complete Once)</div>
+          <div class="ads-block">
+            <div class="ads-block-title">
+              <div class="ads-block-label">One-Time Research</div>
+              <div class="ads-block-name">How Ads Work — And Why They're Not Enough</div>
+            </div>
+            <div class="ads-block-desc">Learn the mechanics of Facebook/Instagram ads at a conceptual level. Your goal: understand the argument your client makes when they say "just run ads" — and know exactly why positioning must come first. Nik Setting himself uses ads on top of positioning. That's the sequence. You own the foundation.</div>
+            <div class="milestone-checks" id="mc-ads"></div>
+          </div>
+
+          <div class="sec-subtitle">Primary Sources</div>
+          <table class="data-table">
+            <tr><th>Source</th><th>What to Extract</th></tr>
+            <tr><td><strong>Positioning</strong> — Ries & Trout</td><td>Battle for the mind. Own one word. Why being second beats being everything. Primary text.</td></tr>
+            <tr><td><strong>Laws of Human Nature</strong> — Greene</td><td>Reputation and authority chapters. How people form impressions.</td></tr>
+            <tr><td><strong>100M Offers</strong> — Hormozi</td><td>Grand Slam Offer. Positioning so specific that price becomes irrelevant.</td></tr>
+          </table>
+
+          <div class="sec-subtitle">Boss Battle</div>
+          <div class="boss-card boss-locked" id="boss-1">
+            <div class="boss-icon">🎯</div>
+            <div class="boss-info">
+              <div class="boss-name">Positioning Master Challenge</div>
+              <div class="boss-desc">Complete research on 3 creators + diagnose any positioning problem in one sentence → Claim</div>
+            </div>
+            <div class="boss-xp">+250</div>
+            <button class="boss-claim-btn" disabled id="boss-btn-1" onclick="claimBoss(1,'Positioning Master',250)">Locked</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- PHASE 3 -->
+    <div class="phase-section locked-phase" id="ps-2">
+      <div class="ps-header" onclick="togglePhase(2)">
+        <div class="ps-left">
+          <div class="ps-title">Phase 3 — Persuasion + Sales Psychology</div>
+          <div class="ps-sub">Days 21–35 · Psychology of Selling · Breakthrough Advertising · Kahneman</div>
+          <div class="ps-prog" id="ps-prog-2">0 / 18 tasks complete</div>
+        </div>
+        <div class="ps-right">
+          <div class="ps-lock" id="ps-lock-2">🔒</div>
+          <div class="ps-chevron">▾</div>
+        </div>
+      </div>
+      <div class="ps-body">
+        <div class="ps-content">
+
+          <div class="callout">
+            <div class="callout-label">Content Series</div>
+            <p><strong>"Why People Say Yes"</strong> — TOFU Days 21–30 → <strong>"The Consultation Playbook"</strong> — MOFU Days 31–35 (only if 300+ followers)</p>
+          </div>
+
+          <div class="sec-subtitle">Phase Milestones</div>
+          <div class="milestone-checks" id="mc-2"></div>
+
+          <div class="sec-subtitle">Primary Sources</div>
+          <table class="data-table">
+            <tr><th>Source</th><th>What to Extract</th></tr>
+            <tr><td><strong>Psychology of Selling</strong> — Brian Tracy</td><td>9 buying motivations. Buy emotionally, justify logically. 2 chapters/day. Primary text.</td></tr>
+            <tr><td><strong>Thinking Fast and Slow</strong> — Kahneman</td><td>System 1 vs 2. First impressions override logic. Cognitive shortcuts that affect buying.</td></tr>
+            <tr><td><strong>Breakthrough Advertising</strong> — Schwartz</td><td>5 levels of market awareness. How to speak based on where your audience is.</td></tr>
+          </table>
+
+          <div class="sec-subtitle">Boss Battle</div>
+          <div class="boss-card boss-locked" id="boss-2">
+            <div class="boss-icon">🧠</div>
+            <div class="boss-info">
+              <div class="boss-name">Persuasion Engineer Challenge</div>
+              <div class="boss-desc">Write 6-objection handling doc + mock consultation script → Claim reward</div>
+            </div>
+            <div class="boss-xp">+300</div>
+            <button class="boss-claim-btn" disabled id="boss-btn-2" onclick="claimBoss(2,'Persuasion Engineer',300)">Locked</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- PHASE 4 -->
+    <div class="phase-section locked-phase" id="ps-3">
+      <div class="ps-header" onclick="togglePhase(3)">
+        <div class="ps-left">
+          <div class="ps-title">Phase 4 — Content Marketing + Documentation</div>
+          <div class="ps-sub">Days 36–40 · Expert Secrets · 100M Leads · Outreach + Consultation unlock</div>
+          <div class="ps-prog" id="ps-prog-3">0 / 12 tasks complete</div>
+        </div>
+        <div class="ps-right">
+          <div class="ps-lock" id="ps-lock-3">🔒</div>
+          <div class="ps-chevron">▾</div>
+        </div>
+      </div>
+      <div class="ps-body">
+        <div class="ps-content">
+
+          <div class="callout">
+            <div class="callout-label">Content Series</div>
+            <p><strong>"Building in Public"</strong> — 5 videos · Days 36–40 · Mixed TOFU/MOFU. Outreach and free consultations unlock here.</p>
+          </div>
+
+          <div class="sec-subtitle">Phase Milestones</div>
+          <div class="milestone-checks" id="mc-3"></div>
+
+          <div class="sec-subtitle">Primary Sources</div>
+          <table class="data-table">
+            <tr><th>Source</th><th>What to Extract</th></tr>
+            <tr><td><strong>Expert Secrets</strong> — Brunson</td><td>Attractive Character and Story chapters. Stack Slide. Story that makes people want to work with you.</td></tr>
+            <tr><td><strong>100M Leads</strong> — Hormozi</td><td>Content Machine. Leads not just views. Content that builds a business, not just an audience.</td></tr>
+            <tr><td><strong>Your own 40 days</strong></td><td>Which videos got most views? What hook? What topic? Your personal data. Analyse it.</td></tr>
+          </table>
+
+          <div class="sec-subtitle">Boss Battle — Workshop Unlock</div>
+          <div class="boss-card boss-locked" id="boss-3">
+            <div class="boss-icon">🏆</div>
+            <div class="boss-info">
+              <div class="boss-name">Authority Builder Challenge</div>
+              <div class="boss-desc">3 free consultations completed + 40 days content published + 1 documented result → Workshop unlocks</div>
+            </div>
+            <div class="boss-xp">+400</div>
+            <button class="boss-claim-btn" disabled id="boss-btn-3" onclick="claimBoss(3,'Authority Builder',400)">Locked</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ════════════════════════
+     MODULE 05 — XP + RANK
+════════════════════════ -->
+<div id="m05" class="module-view">
+  <div class="mv-topbar">
+    <button class="back-btn" onclick="closeModule()">← Back</button>
+    <div class="mv-breadcrumb">Warzone / <span>XP + Rank</span></div>
+  </div>
+  <div class="mv-content">
+    <div class="mv-part"><span class="mv-part-num">05 / XP + Rank</span><div class="mv-divider"></div></div>
+    <h2 class="mv-h1">Your rank.<br>Your streak. Your progress.</h2>
+    <p class="mv-desc">Everything saves automatically. Close and reopen — your progress remains.</p>
+
+    <div class="rank-card">
+      <div class="rank-icon-big" id="rank-icon">🪖</div>
+      <div>
+        <div class="rank-name-big" id="rank-name">Recruit</div>
+        <div class="rank-xp-info" id="rank-info">0 XP — 500 XP to Soldier</div>
+        <div class="xp-bar-track"><div class="xp-bar-fill" id="xp-bar" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="streak-card" id="streak-card">
+      <div>
+        <div class="streak-meta-label">Streak</div>
+        <div class="streak-number" id="str-num">0</div>
+      </div>
+      <div>
+        <div class="streak-meta-label">Multiplier</div>
+        <div class="streak-meta-val" id="str-mult">1×</div>
+      </div>
+      <div>
+        <div class="streak-meta-label">Today</div>
+        <div style="font-family:var(--font-mono);font-size:13px;color:var(--muted);" id="str-status">Not marked</div>
+      </div>
+      <button class="mark-btn" id="mark-btn" onclick="markDay()">Mark Day Complete</button>
+    </div>
+
+    <div class="sec-subtitle">Boss Battles — Quick Claim</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Complete all phase milestones to unlock each boss battle.</p>
+    <div id="boss-quick-panel"></div>
+
+    <div class="sec-subtitle">Earn XP</div>
+    <div class="xp-grid">
+      <button class="xp-btn" onclick="earn(100,'Content posted before 10am')"><span>Content posted — before 10am</span><span class="xp-amt">+100</span></button>
+      <button class="xp-btn" onclick="earn(60,'Content posted after 10am')"><span>Content posted — after 10am</span><span class="xp-amt">+60</span></button>
+      <button class="xp-btn" onclick="earn(30,'Engaged comments + DMs')"><span>Engaged comments + DMs</span><span class="xp-amt">+30</span></button>
+      <button class="xp-btn" onclick="earn(50,'Learning session (topic-locked)')"><span>Learning session — topic locked</span><span class="xp-amt">+50</span></button>
+      <button class="xp-btn" onclick="earn(20,'Night plan written')"><span>Night plan written — 3 lines</span><span class="xp-amt">+20</span></button>
+      <button class="xp-btn" onclick="earn(10,'Insight captured')"><span>Insight captured from learning</span><span class="xp-amt">+10</span></button>
+      <button class="xp-btn" onclick="earn(40,'Person research completed')"><span>Person research completed</span><span class="xp-amt">+40</span></button>
+      <button class="xp-btn" onclick="earn(30,'Objection handling practice')"><span>Objection handling practice</span><span class="xp-amt">+30</span></button>
+      <button class="xp-btn" onclick="earn(50,'Mock consultation written')"><span>Mock consultation script written</span><span class="xp-amt">+50</span></button>
+    </div>
+
+    <div class="sec-subtitle">Phase 4 Unlocks</div>
+    <div class="xp-grid">
+      <button class="xp-btn locked" id="xp-outreach" onclick="earn(50,'Outreach sent')"><span>Outreach message sent</span><span class="xp-amt">+50</span></button>
+      <button class="xp-btn locked" id="xp-consult" onclick="earn(150,'Free consultation completed')"><span>Free consultation completed</span><span class="xp-amt">+150</span></button>
+    </div>
+
+    <div class="sec-subtitle">Penalties</div>
+    <div class="xp-grid">
+      <button class="xp-btn neg" onclick="openPenalty(-50,'Planning instead of posting')"><span>Planning instead of posting</span><span class="xp-amt">−50</span></button>
+      <button class="xp-btn neg" onclick="openPenalty(-30,'FOMO chase (unfiltered)')"><span>FOMO chase — unfiltered</span><span class="xp-amt">−30</span></button>
+      <button class="xp-btn neg" onclick="openPenalty(-40,'Missed daily post')"><span>Missed daily post</span><span class="xp-amt">−40</span></button>
+    </div>
+
+    <div class="sec-subtitle">Badges</div>
+    <div class="badge-grid" id="badge-grid"></div>
+
+    <div class="sec-subtitle">Follower Milestones</div>
+    <div id="ms-follow"></div>
+
+    <div class="sec-subtitle">View Milestones</div>
+    <div id="ms-views"></div>
+
+    <div class="sec-subtitle">Single Video Milestones</div>
+    <div id="ms-video"></div>
+
+    <div class="sec-subtitle">Lead + Consultation Milestones</div>
+    <div id="ms-leads"></div>
+
+    <button class="reset-btn" onclick="confirmReset()">⚠ Reset All Progress</button>
+  </div>
+</div>
+
+<!-- ════════════════════════
+     MODULE 06 — FOMO PROTOCOL
+════════════════════════ -->
+<div id="m06" class="module-view">
+  <div class="mv-topbar">
+    <button class="back-btn" onclick="closeModule()">← Back</button>
+    <div class="mv-breadcrumb">Warzone / <span>FOMO Protocol</span></div>
+  </div>
+  <div class="mv-content">
+    <div class="mv-part"><span class="mv-part-num">06 / FOMO Protocol</span><div class="mv-divider"></div></div>
+    <h2 class="mv-h1">Capture.<br>Don't chase.</h2>
+    <p class="mv-desc">FOMO is a signal, not a direction. When something triggers urgency, this is the system.</p>
+
+    <div class="callout">
+      <div class="callout-label">The Protocol — In Order</div>
+      <ul class="list">
+        <li><strong>Step 1:</strong> Run the filter question — "Does this make me better at helping people get chosen?" YES → maybe. NO → close it.</li>
+        <li><strong>Step 2:</strong> Capture it below. Don't act. Don't buy. Don't download.</li>
+        <li><strong>Step 3:</strong> 72-hour rule — wait 3 days minimum before any action.</li>
+        <li><strong>Step 4:</strong> Friday-only review — revisit captures on Friday during your 20-minute review.</li>
+      </ul>
+    </div>
+
+    <div class="sec-subtitle">72-Hour Capture List</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Log what triggered you. Don't act. It resurfaces on Friday review automatically.</p>
+    <div class="fomo-input-row">
+      <input type="text" class="fomo-text-input" id="fomo-input" placeholder="I want to buy / try / learn: …" />
+      <button class="fomo-add-btn" onclick="addFomoItem()">Capture →</button>
+    </div>
+    <div class="fomo-list" id="fomo-list"></div>
+
+    <div class="sec-subtitle" style="margin-top:40px;">Learning Topic Protection</div>
+    <div class="callout">
+      <div class="callout-label">Rule</div>
+      <p>Your learning topic is locked the night before. No topic-jumping mid-session. No "I just found this interesting thing." Capture it → Friday review.</p>
+    </div>
+
+    <div class="sec-subtitle">The Friday Review Checklist</div>
+    <ul class="list">
+      <li>Review all FOMO captures from the week</li>
+      <li>For each: still relevant? → move to consideration. No? → delete.</li>
+      <li>Review weekly debrief (Module 12)</li>
+      <li>Lock next week's learning topic</li>
+      <li>20 minutes total. No more.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ════════════════════════
+     MODULE 07 — NOISE FILTER
+════════════════════════ -->
+<div id="m07" class="module-view">
+  <div class="mv-topbar">
+    <button class="back-btn" onclick="closeModule()">← Back</button>
+    <div class="mv-breadcrumb">Warzone / <span>Noise Filter</span></div>
+  </div>
+  <div class="mv-content">
+    <div class="mv-part"><span class="mv-part-num">07 / Noise Filter</span><div class="mv-divider"></div></div>
+    <h2 class="mv-h1">Real work.<br>Fake work. Know the difference.</h2>
+    <p class="mv-desc">Fake work feels productive. It is not. It is avoidance with a professional costume.</p>
+
+    <div class="two-col">
+      <div class="col-card yes">
+        <div class="col-label">✓ Real Work</div>
+        <ul class="list">
+          <li>Writing and posting content</li>
+          <li>Replying to DMs and comments</li>
+          <li>Consultation calls (Phase 4)</li>
+          <li>Workshop content building</li>
+          <li>Outreach messages (Phase 4)</li>
+          <li>Pre-decided learning session</li>
+          <li>Night planning (2 minutes)</li>
+        </ul>
+      </div>
+      <div class="col-card no">
+        <div class="col-label">✕ Fake Work</div>
+        <ul class="list">
+          <li>Building a website (not yet)</li>
+          <li>Making a logo</li>
+          <li>Creating a business email</li>
+          <li>Researching new markets impulsively</li>
+          <li>Planning new services</li>
+          <li>Studying without posting first</li>
+          <li>Refining a plan already made</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout">
+      <div class="callout-label">The 30-Day Rule</div>
+      <p>If it doesn't help you <strong>post content</strong> or <strong>book a consultation call</strong> — it doesn't exist for the next 30 days.</p>
+    </div>
+
+    <div class="highlight-box">
+      <strong>The diagnostic question:</strong><br>
+      "Am I doing this because it moves me toward posted content or a booked consultation — or because it feels like progress without the discomfort of those things?"
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════
+     MODULE 08 — MONETIZATION
+════════════════════════ -->
+<div id="m08" class="module-view">
+  <div class="mv-topbar">
+    <button class="back-btn" onclick="closeModule()">← Back</button>
+    <div class="mv-breadcrumb">Warzone / <span>Monetization</span></div>
+  </div>
+  <div class="mv-content">
+    <div class="mv-part"><span class="mv-part-num">08 / Monetization</span><div class="mv-divider"></div></div>
+    <h2 class="mv-h1">Revenue stack.<br>No skipping ahead.</h2>
+    <p class="mv-desc">Proof precedes product. Every stage unlocks the next. The chain is the system.</p>
+
+    <div class="money-chain">
+      <div class="mc-stage stage-active">
+        <div class="mc-stage-icon">📡</div>
+        <div class="mc-stage-info">
+          <div class="mc-stage-name">Content Only — Phases 1–3</div>
+          <div class="mc-stage-desc">Post daily. Build trust. Learn your territory. No pitching, no outreach, no DM selling. Just value and consistency. This stage never closes.</div>
+        </div>
+        <div class="mc-stage-badge badge-active">ACTIVE</div>
+      </div>
+      <div class="mc-stage stage-locked" id="mon-stage-1">
+        <div class="mc-stage-icon">💬</div>
+        <div class="mc-stage-info">
+          <div class="mc-stage-name">Free Consultations — Phase 4</div>
+          <div class="mc-stage-desc">20-minute free calls via DM. Learn exact language. Diagnose real problems. Document everything.</div>
+          <div class="consult-counter" id="consult-counter">
+            <span style="font-family:var(--font-mono);" id="consult-num">0</span> / 5 calls goal
+          </div>
+        </div>
+        <div class="mc-stage-badge badge-locked" id="mon-badge-1">LOCKED</div>
+      </div>
+      <div class="mc-stage stage-locked" id="mon-stage-2">
+        <div class="mc-stage-icon">🎤</div>
+        <div class="mc-stage-info">
+          <div class="mc-stage-name">Workshop — ৳2,000</div>
+          <div class="mc-stage-desc">Unlocks only after: all 4 phase badges + 1 consultation + 1 documented result. 2–3 hours live. 4 belief shifts. 10 seats minimum.</div>
+        </div>
+        <div class="mc-stage-badge badge-locked" id="mon-badge-2">LOCKED</div>
+      </div>
+      <div class="mc-stage stage-locked" id="mon-stage-3">
+        <div class="mc-stage-icon">💰</div>
+        <div class="mc-stage-info">
+          <div class="mc-stage-name">Paid Consultations</div>
+          <div class="mc-stage-desc">After workshop testimonials. Price based on result created, not hour spent.</div>
+        </div>
+        <div class="mc-stage-badge badge-locked" id="mon-badge-3">LOCKED</div>
+      </div>
+      <div class="mc-stage stage-locked" id="mon-stage-4">
+        <div class="mc-stage-icon">🌐</div>
+        <div class="mc-stage-info">
+          <div class="mc-stage-name">Community Program — Month 3+</div>
+          <div class="mc-stage-desc">Monthly membership or cohort. Recurring revenue. Build only after proof the workshop works.</div>
+        </div>
+        <div class="mc-stage-badge badge-locked" id="mon-badge-4">LOCKED</div>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top:32px;">
+      <div class="callout-label">Workshop Unlock Requirements</div>
+      <ul class="list">
+        <li>All 4 phase badges earned</li>
+        <li>Minimum 1 free consultation completed</li>
+        <li>1 documented result (written, with numbers)</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+
+<!-- ════════════════════════
+     MODULE 09 — OBJECTIONS
+════════════════════════ -->
+<div id="m09" class="module-view">
+  <div class="mv-topbar">
+    <button class="back-btn" onclick="closeModule()">← Back</button>
+    <div class="mv-breadcrumb">Warzone / <span>Objection Bank</span></div>
+  </div>
+  <div class="mv-content">
+    <div class="mv-part"><span class="mv-part-num">09 / Objection Bank</span><div class="mv-divider"></div></div>
+    <h2 class="mv-h1">Every hard question.<br>The exact answer.</h2>
+    <p class="mv-desc">You will be challenged. These answers are pre-decided. Expand to read. Drill to memorise.</p>
+
+    <button class="random-btn" onclick="startPractice()">🎯 Practice Mode — Drill Me</button>
+
+    <div class="objection" onclick="toggleObj(this)">
+      <div class="obj-header"><span class="obj-q">"You haven't earned anything. Why should I listen to you?"</span><span class="obj-chevron">▾</span></div>
+      <div class="obj-body"><div class="obj-answer">"You're right — I haven't made crores yet. But I helped a doctor in Feni get 30 new patients every month with zero ad spend in 5 months — just positioning. <strong>My client's results are my certification.</strong>"</div></div>
+    </div>
+    <div class="objection" onclick="toggleObj(this)">
+      <div class="obj-header"><span class="obj-q">"You've never run a store. How can you teach selling?"</span><span class="obj-chevron">▾</span></div>
+      <div class="obj-body"><div class="obj-answer">"You're right. I don't teach e-commerce. <strong>I teach why people trust some people instantly and ignore others with the same skill.</strong> If that's not what you need, I'm not your guy."</div></div>
+    </div>
+    <div class="objection" onclick="toggleObj(this)">
+      <div class="obj-header"><span class="obj-q">"AI can do everything you do. Why pay you?"</span><span class="obj-chevron">▾</span></div>
+      <div class="obj-body"><div class="obj-answer">"AI gives information. I give understanding. <strong>AI cannot look at your specific situation in your market and tell you why people aren't choosing you — in your language, from lived experience in this culture.</strong>"</div></div>
+    </div>
+    <div class="objection" onclick="toggleObj(this)">
+      <div class="obj-header"><span class="obj-q">"You're too young to be giving advice."</span><span class="obj-chevron">▾</span></div>
+      <div class="obj-body"><div class="obj-answer">"I'm not asking you to follow me because of my age. I'm asking you to follow me because of the result I created. <strong>The result doesn't have an age requirement.</strong>"</div></div>
+    </div>
+    <div class="objection" onclick="toggleObj(this)">
+      <div class="obj-header"><span class="obj-q">"Books and AI exist. Why do I need your workshop?"</span><span class="obj-chevron">▾</span></div>
+      <div class="obj-body"><div class="obj-answer">"Books and AI give you information. A workshop gives you clarity on your specific situation. <strong>Information without application is just more confusion.</strong>"</div></div>
+    </div>
+    <div class="objection" onclick="toggleObj(this)">
+      <div class="obj-header"><span class="obj-q">"৳2,000 is expensive for a 2-hour workshop."</span><span class="obj-chevron">▾</span></div>
+      <div class="obj-body"><div class="obj-answer">"৳2,000 is less than a dinner out. If it changes one belief that makes you stop chasing skills and start getting chosen — what's that worth to the next year of your career? <strong>You're not paying for 2 hours. You're paying for the shift.</strong>"</div></div>
+    </div>
+    <div class="objection" onclick="toggleObj(this)">
+      <div class="obj-header"><span class="obj-q">"Why should I trust positioning over Facebook Ads?"</span><span class="obj-chevron">▾</span></div>
+      <div class="obj-body"><div class="obj-answer">"Ads amplify what's already there. If your positioning is weak, ads just show more people a confusing message — faster. Even Nik Setting, who runs ads for clients, builds positioning first, then ads on top. <strong>Ads are fuel. Positioning is the engine. One without the other burns money.</strong>"</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════
+     MODULE 10 — ADHD PROTOCOLS
+════════════════════════ -->
+<div id="m10" class="module-view">
+  <div class="mv-topbar">
+    <button class="back-btn" onclick="closeModule()">← Back</button>
+    <div class="mv-breadcrumb">Warzone / <span>ADHD Protocols</span></div>
+  </div>
+  <div class="mv-content">
+    <div class="mv-part"><span class="mv-part-num">10 / ADHD Protocols</span><div class="mv-divider"></div></div>
+    <h2 class="mv-h1">When the brain breaks.<br>Exact steps.</h2>
+    <p class="mv-desc">You already know which protocol you need. Click it. Deploy it. Don't read all of them.</p>
+
+    <div class="protocol" id="pr1">
+      <div class="proto-header" onclick="toggleProto('pr1')">
+        <span class="proto-title">🧠 Brain Fog Morning</span>
+        <span class="proto-tag">DEPLOY</span>
+        <span class="proto-chevron">▾</span>
+      </div>
+      <div class="proto-body"><div class="proto-content">
+        <ul class="list">
+          <li>Water first. Cold face wash. 10-minute walk if possible.</li>
+          <li>Open last night's three lines. Read them. That's all your decisions for today.</li>
+          <li>Write the content. Don't edit it. Post it. The day is won.</li>
+          <li>Everything else is optional.</li>
+        </ul>
+      </div></div>
+    </div>
+
+    <div class="protocol" id="pr2">
+      <div class="proto-header" onclick="toggleProto('pr2')">
+        <span class="proto-title">🔁 Planning Loop Detected</span>
+        <span class="proto-tag">DEPLOY</span>
+        <span class="proto-chevron">▾</span>
+      </div>
+      <div class="proto-body"><div class="proto-content">
+        <div class="callout red">
+          <div class="callout-label">Interrupt</div>
+          <p style="font-family:var(--font-display);font-weight:700;color:var(--white);">"I am planning instead of doing. What am I actually avoiding?"</p>
+          <p>Name the thing. Do it. Not the plan. The thing.</p>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="protocol" id="pr3">
+      <div class="proto-header" onclick="toggleProto('pr3')">
+        <span class="proto-title">🌀 Overthinking Loop</span>
+        <span class="proto-tag">DEPLOY</span>
+        <span class="proto-chevron">▾</span>
+      </div>
+      <div class="proto-body"><div class="proto-content">
+        <ul class="list">
+          <li>Same thought circling more than 5 minutes? Flag it.</li>
+          <li>Write: "I am looping about [X]." Naming creates distance.</li>
+          <li>Write the thought once. "Idea: ___ . Action: ___ or NONE."</li>
+          <li>Return to the task in front of you right now.</li>
+        </ul>
+      </div></div>
+    </div>
+
+    <div class="protocol" id="pr4">
+      <div class="proto-header" onclick="toggleProto('pr4')">
+        <span class="proto-title">⚡ Disrupted Day</span>
+        <span class="proto-tag">DEPLOY</span>
+        <span class="proto-chevron">▾</span>
+      </div>
+      <div class="proto-body"><div class="proto-content">
+        <ul class="list">
+          <li>Did content go live today? YES → day is won. Everything else is bonus.</li>
+          <li>Not yet — can I post in 30 minutes? Do it. Then day is won.</li>
+          <li>Truly impossible — mark as weekly skip. One per week. Move on without guilt.</li>
+        </ul>
+      </div></div>
+    </div>
+
+    <div class="protocol" id="pr5">
+      <div class="proto-header" onclick="toggleProto('pr5')">
+        <span class="proto-title">👤 Impostor Spike</span>
+        <span class="proto-tag">DEPLOY</span>
+        <span class="proto-chevron">▾</span>
+      </div>
+      <div class="proto-body"><div class="proto-content">
+        <ul class="list">
+          <li>You don't need to know everything. You need to be one step ahead of the person on the call.</li>
+          <li>Dr. Rasel — 30 patients, no ads, 5 months. That happened. Nobody can take that from you.</li>
+          <li>Start every consultation with questions. Listen 80%. You can't be exposed when you're asking.</li>
+          <li>Post anyway. Confidence follows action — never precedes it.</li>
+        </ul>
+      </div></div>
+    </div>
+
+    <div class="protocol" id="pr6">
+      <div class="proto-header" onclick="toggleProto('pr6')">
+        <span class="proto-title">📉 Comparison Spiral</span>
+        <span class="proto-tag">DEPLOY</span>
+        <span class="proto-chevron">▾</span>
+      </div>
+      <div class="proto-body"><div class="proto-content">
+        <ul class="list">
+          <li>Write: "I compared myself to [X] and felt [Y]." That act breaks the charge.</li>
+          <li>Ask: "What content haven't I posted today?" Do that.</li>
+          <li>You see their highlight reel. They see their 2am failures. Always different data sets.</li>
+        </ul>
+      </div></div>
+    </div>
+
+    <div class="protocol" id="pr7">
+      <div class="proto-header" onclick="toggleProto('pr7')">
+        <span class="proto-title">🕌 Salah Reset</span>
+        <span class="proto-tag">DEPLOY</span>
+        <span class="proto-chevron">▾</span>
+      </div>
+      <div class="proto-body"><div class="proto-content">
+        <p style="font-size:14px;color:var(--muted);padding:4px 0;line-height:1.7;">Pray. Sit in silence for 5 minutes after. Then decide the next action. This is your fastest nervous system reset. Use it first.</p>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════
+     MODULE 11 — COMMANDMENTS
+════════════════════════ -->
+<div id="m11" class="module-view">
+  <div class="mv-topbar">
+    <button class="back-btn" onclick="closeModule()">← Back</button>
+    <div class="mv-breadcrumb">Warzone / <span>Commandments</span></div>
+  </div>
+  <div class="mv-content">
+    <div class="mv-part"><span class="mv-part-num">11 / Identity Commandments</span><div class="mv-divider"></div></div>
+    <h2 class="mv-h1">Who you are<br>becoming.</h2>
+    <p class="mv-desc">Read these when you forget. Not for motivation — for orientation.</p>
+
+    <div class="callout" style="margin-bottom:40px;">
+      <div class="callout-label">Today's Commandment</div>
+      <p style="font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--white);" id="daily-commandment"></p>
+    </div>
+
+    <div class="commandment">
+      <div class="cmd-num">I</div>
+      <div class="cmd-text"><p><strong>Your ikigai is found. Protect it.</strong> You found it at 22. Most people never find it. The job now is to go deeper — not wider. Every distraction is a threat to the one thing that actually matters.</p></div>
+    </div>
+    <div class="commandment">
+      <div class="cmd-num">II</div>
+      <div class="cmd-text"><p><strong>Planning is not progress. Execution is progress.</strong> Every day you plan instead of posting is a day your audience didn't grow. The plan is done. The only variable is whether you show up.</p></div>
+    </div>
+    <div class="commandment">
+      <div class="cmd-num">III</div>
+      <div class="cmd-text"><p><strong>You do not wait for confidence to act.</strong> You act — and the evidence produces confidence. Confidence has never preceded action for anyone who built something real.</p></div>
+    </div>
+    <div class="commandment">
+      <div class="cmd-num">IV</div>
+      <div class="cmd-text"><p><strong>Speak less than you think you need to.</strong> The person who says less is perceived as deeper. Let your output speak — not your explanations of your output.</p></div>
+    </div>
+    <div class="commandment">
+      <div class="cmd-num">V</div>
+      <div class="cmd-text"><p><strong>Stop explaining your choices to people who didn't ask.</strong> You don't owe anyone a justification. One sentence if they ask. Silence if they push.</p></div>
+    </div>
+    <div class="commandment">
+      <div class="cmd-num">VI</div>
+      <div class="cmd-text"><p><strong>Be warm — not available.</strong> Warm means genuine care when present. Available means accessible to anyone at any time. The second costs you your focus and your leverage.</p></div>
+    </div>
+    <div class="commandment">
+      <div class="cmd-num">VII</div>
+      <div class="cmd-text"><p><strong>You are not behind. You are early.</strong> You have a proof case, a live offer, and clarity on your ikigai at 22. The feeling lies. The execution record is the truth.</p></div>
+    </div>
+    <div class="commandment">
+      <div class="cmd-num">VIII</div>
+      <div class="cmd-text"><p><strong>Faith is foundation, not footnote.</strong> The peace you're building toward won't come from revenue. It will come from knowing you gave this your full self. Take your best action. Then release the outcome.</p></div>
+    </div>
+
+    <div class="sec-subtitle" style="margin-top:48px;">Reframes</div>
+    <div class="reframe">"Planning is not progress. Execution is progress. <span>Everything else is preparation to prepare.</span>"</div>
+    <div class="reframe">"You do not wait for confidence to act. <span>You act — and the evidence produces confidence.</span>"</div>
+    <div class="reframe">"People less capable than me are making millions. Not because they're smarter. <span>Because they move faster.</span>"</div>
+    <div class="reframe">"My job is to help people get chosen. <span>Everything else is noise.</span>"</div>
+    <div class="reframe">"You are not behind. <span>You are early.</span>"</div>
+
+    <div class="callout" style="margin-top:48px;">
+      <div class="callout-label">The Mirror Question — Ask Every Morning</div>
+      <p style="font-family:var(--font-display);font-weight:800;font-size:19px;color:var(--white);">"Is this what the person I am becoming does?"</p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════
+     MODULE 12 — WEEKLY DEBRIEF
+════════════════════════ -->
+<div id="m12" class="module-view">
+  <div class="mv-topbar">
+    <button class="back-btn" onclick="closeModule()">← Back</button>
+    <div class="mv-breadcrumb">Warzone / <span>Weekly Debrief</span></div>
+  </div>
+  <div class="mv-content">
+    <div class="mv-part"><span class="mv-part-num">12 / Weekly Debrief</span><div class="mv-divider"></div></div>
+    <h2 class="mv-h1">Friday review.<br>Growth log.</h2>
+    <p class="mv-desc">20 minutes every Friday. Write honestly. This becomes your proof that you moved.</p>
+
+    <div class="callout">
+      <div class="callout-label">Rule</div>
+      <p>Friday only. 20 minutes max. No replanning from scratch. This is review, not redesign.</p>
+    </div>
+
+    <div class="debrief-form">
+      <div class="db-field">
+        <label>What worked this week</label>
+        <textarea class="db-textarea" id="db-worked" placeholder="What created real movement?"></textarea>
+      </div>
+      <div class="db-field">
+        <label>What broke or didn't happen</label>
+        <textarea class="db-textarea" id="db-broke" placeholder="Honest account. No shame. Just data."></textarea>
+      </div>
+      <div class="db-field">
+        <label>What's locked for next week</label>
+        <textarea class="db-textarea" id="db-next" placeholder="One clear priority for the week ahead."></textarea>
+      </div>
+      <div class="db-field">
+        <label>Follower count this week</label>
+        <textarea class="db-textarea" id="db-followers" placeholder="Current follower number…" style="min-height:50px;"></textarea>
+      </div>
+      <button class="db-save-btn" onclick="saveDebrief()">Save This Week →</button>
+    </div>
+
+    <div class="debrief-history">
+      <div class="sec-subtitle">Past Entries</div>
+      <div id="debrief-entries"></div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+// ═══════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════
+
+const RANKS = [
+  { name:'Recruit',    icon:'🪖', min:0,    max:499,   next:'Soldier'    },
+  { name:'Soldier',    icon:'⚔️', min:500,  max:1499,  next:'Operator'   },
+  { name:'Operator',   icon:'🛡️', min:1500, max:2999,  next:'Strategist' },
+  { name:'Strategist', icon:'🔥', min:3000, max:4999,  next:'Commander'  },
+  { name:'Commander',  icon:'👑', min:5000, max:7999,  next:'Warlord'    },
+  { name:'Warlord',    icon:'🏆', min:8000, max:999999, next:null        }
+];
+
+const BADGES = [
+  { id:'funnel',   icon:'🌀', name:'Funnel Architect',    desc:'Complete Phase 1' },
+  { id:'position', icon:'🎯', name:'Positioning Master',  desc:'Complete Phase 2' },
+  { id:'persuade', icon:'🧠', name:'Persuasion Engineer', desc:'Complete Phase 3' },
+  { id:'authority',icon:'📡', name:'Authority Builder',   desc:'Complete Phase 4' },
+  { id:'contact',  icon:'💬', name:'First Contact',       desc:'First consultation call' },
+  { id:'paid',     icon:'💰', name:'First Blood',         desc:'First paid consultation' },
+  { id:'proof',    icon:'📈', name:'Proof Unlocked',      desc:'First documented result' }
+];
+
+const MILESTONES = {
+  follow: [
+    {label:'100 Followers',   xp:200},
+    {label:'250 Followers',   xp:300},
+    {label:'500 Followers',   xp:500},
+    {label:'1,000 Followers', xp:750},
+    {label:'2,500 Followers', xp:1000},
+    {label:'5,000 Followers', xp:1500},
+    {label:'10,000 Followers',xp:2500}
+  ],
+  views: [
+    {label:'10,000 Total Views',   xp:150},
+    {label:'50,000 Total Views',   xp:300},
+    {label:'100,000 Total Views',  xp:500},
+    {label:'500,000 Total Views',  xp:1000},
+    {label:'1,000,000 Total Views',xp:2000}
+  ],
+  video: [
+    {label:'5K Views — 1 video',   xp:100},
+    {label:'10K Views — 1 video',  xp:200},
+    {label:'50K Views — 1 video',  xp:400},
+    {label:'100K Views — 1 video', xp:750}
+  ],
+  leads: [
+    {label:'First DM Inquiry',          xp:100},
+    {label:'Free Consultation #1',      xp:150},
+    {label:'Free Consultation #2',      xp:150},
+    {label:'Free Consultation #3',      xp:150},
+    {label:'Free Consultation #4',      xp:150},
+    {label:'Free Consultation #5',      xp:150},
+    {label:'First Paid Consultation',   xp:500},
+    {label:'Paid Consultation #2',      xp:200},
+    {label:'Client Result Documented',  xp:300},
+    {label:'Testimonial Received',      xp:150}
+  ]
+};
+
+const ANGLES = [
+  {text:"Why skilled people stay broke — it's not about skill, it's about being chosen", type:'tofu'},
+  {text:"The real reason people trust some people instantly and ignore others", type:'tofu'},
+  {text:"How two people with the same offer earn completely differently", type:'tofu'},
+  {text:"What customers actually buy before they buy your product", type:'tofu'},
+  {text:"Why 'show your work' content builds more trust than achievement content", type:'tofu'},
+  {text:"The psychology behind why people follow for months before buying", type:'tofu'},
+  {text:"Your story — what you learned, why you now teach this", type:'tofu'},
+  {text:"Why more skill doesn't mean more money", type:'tofu'},
+  {text:"How to make people feel understood before you sell anything", type:'tofu'},
+  {text:"The difference between being good and being chosen", type:'tofu'},
+  {text:"Why people buy from familiar faces — the trust equation", type:'tofu'},
+  {text:"How positioning works — the same thing priced differently sells differently", type:'tofu'},
+  {text:"What makes someone an authority in someone else's mind", type:'tofu'},
+  {text:"Why your portfolio doesn't matter as much as your positioning", type:'tofu'},
+  {text:"The psychology of the first impression — what people decide in 3 seconds", type:'tofu'},
+  {text:"How to speak to one person and attract thousands", type:'tofu'},
+  {text:"Why people say 'I'll think about it' — and what it actually means", type:'mofu'},
+  {text:"The mistake most freelancers make when explaining their service", type:'tofu'},
+  {text:"How to charge more without changing your skill level", type:'tofu'},
+  {text:"Why social proof works — and how to use it even when starting", type:'tofu'},
+  {text:"The funnel nobody sees — how someone becomes a paying client", type:'tofu'},
+  {text:"What happens in a buyer's brain before they say yes", type:'tofu'},
+  {text:"Why 'I'm not ready yet' is costing you money right now", type:'tofu'},
+  {text:"How AI makes positioning even more important, not less", type:'tofu'},
+  {text:"Content that builds trust vs content that just gets views", type:'tofu'},
+  {text:"How to use your story as a trust asset", type:'tofu'},
+  {text:"Why your niche isn't your skill — it's the problem you solve", type:'tofu'},
+  {text:"How I helped a doctor get 30 new patients without a single ad", type:'tofu'},
+  {text:"The one sentence that tells people exactly why to choose you", type:'tofu'},
+  {text:"Why most people's Instagram bio is costing them clients", type:'mofu'}
+];
+
+const OBJECTIONS = [
+  {q:"You haven't earned anything. Why should I listen to you?", a:"You're right — I haven't made crores yet. But I helped a doctor in Feni get 30 new patients every month with zero ad spend in 5 months — just positioning. My client's results are my certification."},
+  {q:"You've never run a store. How can you teach selling?", a:"You're right. I don't teach e-commerce. I teach why people trust some people instantly and ignore others with the same skill. If that's not what you need, I'm not your guy."},
+  {q:"AI can do everything you do. Why pay you?", a:"AI gives information. I give understanding. AI cannot look at your specific situation in your market and tell you why people aren't choosing you — in your language, from lived experience in this culture."},
+  {q:"You're too young to be giving advice.", a:"I'm not asking you to follow me because of my age. I'm asking you to follow me because of the result I created. The result doesn't have an age requirement."},
+  {q:"Books and AI exist. Why do I need your workshop?", a:"Books and AI give you information. A workshop gives you clarity on your specific situation. Information without application is just more confusion."},
+  {q:"৳2,000 is expensive for a 2-hour workshop.", a:"৳2,000 is less than a dinner out. If it changes one belief that makes you stop chasing skills and start getting chosen — what's that worth to the next year of your career? You're not paying for 2 hours. You're paying for the shift."},
+  {q:"Why should I trust positioning over Facebook Ads?", a:"Ads amplify what's already there. If your positioning is weak, ads just show more people a confusing message — faster. Even Nik Setting builds positioning first, then ads on top. Ads are fuel. Positioning is the engine. One without the other burns money."}
+];
+
+const COMMANDMENTS = [
+  "Your ikigai is found. Protect it. You found it at 22. Most people never find it. Go deeper — not wider.",
+  "Planning is not progress. Execution is progress. Every day you plan instead of posting, your audience didn't grow.",
+  "You do not wait for confidence to act. You act — and the evidence produces confidence.",
+  "Speak less than you think you need to. Let your output speak — not your explanations of your output.",
+  "Stop explaining your choices to people who didn't ask. One sentence if they ask. Silence if they push.",
+  "Be warm — not available. Warm is genuine care when present. Available costs you focus and leverage.",
+  "You are not behind. You are early. The feeling lies. The execution record is the truth.",
+  "Faith is foundation, not footnote. Take your best action. Then release the outcome."
+];
+
+const BRIEFS = [
+  "Every decision today has already been made. Your only job is to execute.",
+  "The day is won when the post goes live. Everything after that is bonus.",
+  "You are not behind. You are early. Act accordingly.",
+  "Confidence follows action — it never precedes it. Move first.",
+  "Your job: help people get chosen. Everything else is noise.",
+  "Planning is not progress. The plan is done. Show up.",
+  "One post published beats a perfect plan that got interrupted.",
+  "People less capable than you are winning. Because they move faster."
+];
+
+// Phase task data
+const PHASE_TASKS = [
+  {
+    total: 14,
+    badge: 'funnel',
+    milestones: [
+      {label:"Read DotCom Secrets — core chapters", xp:80, daily:[
+        "Day 1 — Value Ladder chapter",
+        "Day 2 — Hook funnel + soap opera sequence",
+        "Day 3 — Follow-up funnels + traffic secrets intro",
+        "Day 4 — The Secret Formula chapter"
+      ]},
+      {label:"Map Nik Setting's profile funnel on paper", xp:60, daily:[
+        "Screenshot his bio, pinned posts, highlights",
+        "Watch 3 videos — note what each is designed to make viewer feel/do",
+        "Draw complete funnel on paper"
+      ]},
+      {label:"Post all 10 Phase 1 content videos", xp:100, daily:[
+        "Day 1 — What a funnel actually is",
+        "Day 2 — Why strangers don't trust you yet",
+        "Day 3 — The 5 stages before paying anyone",
+        "Day 4 — Your Instagram: funnel or dead end?",
+        "Day 5 — What happens in the DMs",
+        "Day 6 — The value ladder explained",
+        "Day 7 — Why most people skip trust and lose",
+        "Day 8 — How Nik Setting's profile works as a sales machine",
+        "Day 9 — The profile funnel breakdown",
+        "Day 10 — How I'd build a funnel from zero today"
+      ]},
+      {label:"Write the funnel mechanism in one sentence", xp:40, daily:[
+        "Write it. No notes. From memory."
+      ]}
+    ]
+  },
+  {
+    total: 16,
+    badge: 'position',
+    milestones: [
+      {label:"Read Positioning — Ries & Trout (full book)", xp:100, daily:[
+        "Day 11 — Chapters 1–3: The assault on the mind",
+        "Day 12 — Chapters 4–6: Positioning of a company",
+        "Day 13 — Chapters 7–9: Positioning and the name game",
+        "Day 14 — Chapters 10–12: Repositioning the competition",
+        "Day 15 — Final chapters + extract your positioning statement"
+      ]},
+      {label:"Complete Competitive Intelligence Block (Ads Study)", xp:80, daily:[
+        "Understand how FB/IG ads targeting works at conceptual level",
+        "Note why ads fail without strong positioning (find 3 case examples)",
+        "Write your argument: 'Positioning first, ads after — because…'"
+      ]},
+      {label:"Study 3 creators — write their positioning in one sentence each", xp:60, daily:[
+        "Creator 1 — They own the word ___ in my mind",
+        "Creator 2 — They own the word ___ in my mind",
+        "Creator 3 — They own the word ___ in my mind"
+      ]},
+      {label:"Post all 10 Phase 2 content videos", xp:100, daily:[
+        "Day 11 — Why being good at something doesn't mean anyone thinks of you",
+        "Day 12 — The positioning concept — owning a word in someone's mind",
+        "Day 13 — Why two people with the same skill earn differently",
+        "Day 14 — How to become the obvious choice without being the best",
+        "Day 15 — The category mistake — why most people compete instead of create",
+        "Day 16 — How Hormozi became 'the business guy' — authority flywheel",
+        "Day 17 — Personal positioning — how to claim a specific territory online",
+        "Day 18 — The niche paradox — why going narrow makes you more attractive",
+        "Day 19 — Case study: How I repositioned a doctor to 30 patients/month",
+        "Day 20 — How to position yourself when you have no followers and no money"
+      ]}
+    ]
+  },
+  {
+    total: 18,
+    badge: 'persuade',
+    milestones: [
+      {label:"Read Psychology of Selling — Brian Tracy (full)", xp:100, daily:[
+        "Day 21 — Chapters 1–2: The inner game of selling",
+        "Day 22 — Chapters 3–4: Why people buy",
+        "Day 23 — Chapters 5–6: Creative selling",
+        "Day 24 — Chapters 7–8: Getting more appointments",
+        "Day 25 — Chapters 9–10: Overcoming objections",
+        "Day 26 — Final chapters + write 9 buying motivations from memory"
+      ]},
+      {label:"Study Kahneman — System 1 vs 2 applied to buying", xp:60, daily:[
+        "Read Thinking Fast and Slow summary — chapters on heuristics",
+        "Write 5 ways System 1 affects client decisions in your market"
+      ]},
+      {label:"Write 6-objection handling document + practice aloud", xp:80, daily:[
+        "Write objection: price too high — your exact response",
+        "Write objection: I'll think about it — your exact response",
+        "Write objection: you're too young — your exact response",
+        "Write objection: AI can do it — your exact response",
+        "Write objection: no time right now — your exact response",
+        "Write objection: I don't need a workshop — your exact response"
+      ]},
+      {label:"Post all 10 Phase 3 TOFU content videos (Days 21–30)", xp:100, daily:[
+        "Day 21 — People don't buy your service — they buy how they'll feel after",
+        "Day 22 — The 9 reasons anyone buys anything",
+        "Day 23 — Why logic doesn't close deals — emotion does",
+        "Day 24 — The objection behind the objection",
+        "Day 25 — Why people trust social proof more than your pitch",
+        "Day 26 — How to build trust before the sales conversation starts",
+        "Day 27 — The discovery call — why questions beat presentations",
+        "Day 28 — Scarcity and urgency — when they work and when they destroy trust",
+        "Day 29 — The closing moment — how to recognise it",
+        "Day 30 — How to handle 'it's too expensive' without dropping your price"
+      ]}
+    ]
+  },
+  {
+    total: 12,
+    badge: 'authority',
+    milestones: [
+      {label:"Read Expert Secrets — Attractive Character + Story chapters", xp:80, daily:[
+        "Read Attractive Character chapter — extract your story arc",
+        "Write your Stack Slide — the story that makes people want to work with you",
+        "Read Epiphany Bridge chapter"
+      ]},
+      {label:"Read 100M Leads — Content Machine section", xp:60, daily:[
+        "Extract Hormozi's content machine framework",
+        "Apply to your 40-day content — what pattern emerges?"
+      ]},
+      {label:"Analyse your 40 days of content — extract personal data", xp:60, daily:[
+        "Which 5 videos got most views? What hook type?",
+        "Which topics performed best? What does this tell you?",
+        "Write your personal content pattern in 3 sentences"
+      ]},
+      {label:"Post all 5 Phase 4 Building in Public videos (Days 36–40)", xp:80, daily:[
+        "Day 36 — What I've learned in 35 days of daily content",
+        "Day 37 — The content strategy that built my audience — broken down",
+        "Day 38 — How I would start a personal brand from zero today",
+        "Day 39 — What I now understand about funnels, positioning, persuasion",
+        "Day 40 — What's next — and how to work with me"
+      ]}
+    ]
+  }
+];
+
+const ADS_TASKS = [
+  "Understand how Facebook/Instagram ads targeting works at a conceptual level",
+  "Study why ads without positioning fail — find 3 real examples",
+  "Document Nik Setting's system: positioning first, ads as amplifier second",
+  "Write your argument in one paragraph: 'Why positioning must come before ads'"
+];
+
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+
+function defaultState() {
+  return {
+    xp: 0, streak: 0, lastDay: null, startDate: null,
+    badges: [], claimed: [], bossClaimed: [],
+    phase1Tasks: {}, phase2Tasks: {}, phase3Tasks: {}, phase4Tasks: {}, adsTask: {},
+    usedAngles: [], todayAngle: null,
+    mission: { nonneg:'', learn:'', content:'', checks:[false,false,false] },
+    fomoList: [], weeklyDebriefs: []
+  };
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem('warzone_v4');
+    return raw ? Object.assign(defaultState(), JSON.parse(raw)) : defaultState();
+  } catch(e) { return defaultState(); }
+}
+
+function save(s) { localStorage.setItem('warzone_v4', JSON.stringify(s)); }
+
+// ═══════════════════════════════════════
+// RANK
+// ═══════════════════════════════════════
+
+function getRank(xp) {
+  return RANKS.find(r => xp >= r.min && xp <= r.max) || RANKS[RANKS.length-1];
+}
+function getMult(streak) {
+  if (streak >= 30) return 2;
+  if (streak >= 21) return 1.75;
+  if (streak >= 14) return 1.5;
+  if (streak >= 7)  return 1.2;
+  return 1;
+}
+
+// ═══════════════════════════════════════
+// MODULE NAVIGATION
+// ═══════════════════════════════════════
+
+let activeModule = null;
+
+function openModule(id) {
+  if (id === 'pr-direct') return;
+  document.getElementById('home').style.display = 'none';
+  document.querySelectorAll('.module-view').forEach(m => m.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  activeModule = id;
+  window.scrollTo(0,0);
+  if (id === 'm05') { renderBadges(); renderAllMs(); renderBossQuickPanel(); }
+  if (id === 'm06') renderFomoList();
+  if (id === 'm12') renderDebriefEntries();
+  if (id === 'm11') setDailyCommandment();
+}
+
+function closeModule() {
+  document.querySelectorAll('.module-view').forEach(m => m.classList.remove('active'));
+  document.getElementById('home').style.display = '';
+  activeModule = null;
+  window.scrollTo(0,0);
+  updateUI();
+}
+
+function goToProtocol(prId) {
+  openModule('m10');
+  setTimeout(() => {
+    const el = document.getElementById(prId);
+    if (el) { el.classList.add('open'); el.scrollIntoView({behavior:'smooth', block:'start'}); }
+  }, 150);
+}
+
+// ═══════════════════════════════════════
+// UPDATE UI
+// ═══════════════════════════════════════
+
+function updateUI() {
+  const s = load();
+  const rank    = getRank(s.xp);
+  const nextR   = RANKS[RANKS.indexOf(rank)+1];
+  const pct     = nextR ? Math.min(((s.xp - rank.min)/(nextR.min - rank.min))*100,100) : 100;
+  const mult    = getMult(s.streak);
+  const today   = new Date().toDateString();
+  const marked  = s.lastDay === today;
+
+  // Dashboard
+  document.getElementById('dash-xp').textContent    = s.xp.toLocaleString();
+  document.getElementById('dash-rank').textContent   = rank.icon + ' ' + rank.name;
+  document.getElementById('dash-next').textContent   = nextR ? `${(nextR.min - s.xp).toLocaleString()} XP to ${rank.next}` : 'Max Rank — Warlord';
+  document.getElementById('dash-streak').textContent = s.streak;
+  document.getElementById('dash-mult').textContent   = mult + '× multiplier';
+
+  // Day counter
+  if (s.startDate) {
+    const start    = new Date(s.startDate);
+    const now      = new Date();
+    const dayNum   = Math.floor((now - start) / 86400000) + 1;
+    const phaseNum = dayNum <= 10 ? 1 : dayNum <= 20 ? 2 : dayNum <= 35 ? 3 : 4;
+    const phaseNames = ['Funnels','Positioning','Persuasion','Outreach'];
+    document.getElementById('dash-day').textContent = dayNum > 40 ? '40+' : dayNum;
+    document.getElementById('dash-phase-label').textContent = `Phase ${phaseNum} — ${phaseNames[phaseNum-1]}`;
+    document.getElementById('dash-day-card').style.cursor = 'default';
+    document.getElementById('mod-status-04').innerHTML = `<span class="status-dot"></span>Day ${dayNum} · Phase ${phaseNum}`;
+  } else {
+    document.getElementById('dash-day').textContent = '—';
+    document.getElementById('dash-phase-label').textContent = 'Set start date ↗';
+  }
+
+  // XP rank section
+  const ri = document.getElementById('rank-icon');
+  if (ri) {
+    ri.textContent = rank.icon;
+    document.getElementById('rank-name').textContent = rank.name;
+    document.getElementById('rank-info').textContent = nextR ? `${s.xp.toLocaleString()} XP — ${(nextR.min-s.xp).toLocaleString()} to ${rank.next}` : `${s.xp.toLocaleString()} XP — Max Rank`;
+    document.getElementById('xp-bar').style.width = pct + '%';
+    document.getElementById('str-num').textContent  = s.streak;
+    document.getElementById('str-mult').textContent = mult + '×';
+    document.getElementById('str-status').textContent = marked ? 'Marked ✓' : 'Not marked';
+    document.getElementById('mark-btn').disabled = marked;
+
+    // Streak glow
+    const sc = document.getElementById('streak-card');
+    const sn = document.getElementById('str-num');
+    sc.className = 'streak-card';
+    sn.className = 'streak-number';
+    if (s.streak >= 30) { sc.classList.add('glow-30'); sn.classList.add('pulse'); }
+    else if (s.streak >= 21) { sc.classList.add('glow-21'); sn.classList.add('pulse'); }
+    else if (s.streak >= 14) { sc.classList.add('glow-14'); }
+    else if (s.streak >= 7)  { sc.classList.add('glow-7'); }
+  }
+
+  // Angle count
+  document.getElementById('mod-status-03').textContent = `${s.usedAngles.length} / 30 angles used`;
+  document.getElementById('mod-status-05').innerHTML = `<span class="status-dot"></span>${s.xp.toLocaleString()} XP · ${rank.name}`;
+
+  // Phase unlock
+  updatePhaseUnlocks(s);
+
+  // War orders
+  updateWarOrders(s);
+
+  // Phase unlock buttons
+  const ph4Unlocked = s.badges.includes('funnel') && s.badges.includes('position') && s.badges.includes('persuade');
+  ['xp-outreach','xp-consult'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('locked', !ph4Unlocked);
+  });
+
+  // Consult counter
+  const consultEl = document.getElementById('consult-num');
+  if (consultEl) {
+    const consultClaimed = s.claimed.filter(c => c.startsWith('l_')).filter(c => {
+      const idx = parseInt(c.split('_')[1]);
+      return idx >= 1 && idx <= 5;
+    }).length;
+    consultEl.textContent = consultClaimed;
+  }
+
+  // Weekly debrief status
+  const debriefs = s.weeklyDebriefs || [];
+  const lastStatus = document.getElementById('mod-status-12');
+  if (lastStatus) {
+    if (debriefs.length === 0) { lastStatus.textContent = 'No entries yet'; lastStatus.className = 'mod-status muted'; }
+    else {
+      const last = new Date(debriefs[debriefs.length-1].date);
+      lastStatus.innerHTML = `<span class="status-dot"></span>Last: ${last.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`;
+      lastStatus.className = 'mod-status';
+    }
+  }
+}
+
+// ═══════════════════════════════════════
+// PHASE TASK MANAGEMENT
+// ═══════════════════════════════════════
+
+function getPhaseKey(phaseIdx) {
+  return ['phase1Tasks','phase2Tasks','phase3Tasks','phase4Tasks'][phaseIdx];
+}
+
+function countPhaseTasks(s, phaseIdx) {
+  const key   = getPhaseKey(phaseIdx);
+  const tasks = s[key] || {};
+  return Object.values(tasks).filter(Boolean).length;
+}
+
+function isPhaseComplete(s, phaseIdx) {
+  return countPhaseTasks(s, phaseIdx) >= PHASE_TASKS[phaseIdx].total;
+}
+
+function updatePhaseUnlocks(s) {
+  PHASE_TASKS.forEach((ph, i) => {
+    const total    = ph.total;
+    const done     = countPhaseTasks(s, i);
+    const pct      = Math.min((done/total)*100, 100);
+    const unlocked = i === 0 || isPhaseComplete(s, i-1);
+
+    // Top progress row
+    const card = document.getElementById('ph-card-'+i);
+    const prog = document.getElementById('ph-prog-'+i);
+    const fill = document.getElementById('ph-fill-'+i);
+    if (card) {
+      card.className = 'ph-card ' + (unlocked ? (isPhaseComplete(s,i) ? 'done' : 'active') : 'locked');
+      if (prog) prog.textContent = unlocked ? `${done}/${total} tasks` : 'Locked';
+      if (fill) fill.style.width = pct + '%';
+    }
+
+    // Phase section
+    const ps   = document.getElementById('ps-'+i);
+    const lock = document.getElementById('ps-lock-'+i);
+    const pprog= document.getElementById('ps-prog-'+i);
+    if (ps) {
+      ps.classList.toggle('locked-phase', !unlocked);
+      if (lock) lock.textContent = unlocked ? '🔓' : '🔒';
+      if (pprog) pprog.textContent = `${done} / ${total} tasks complete`;
+    }
+
+    // Boss battle
+    const allMsDone = done >= total;
+    const bossEl  = document.getElementById('boss-'+i);
+    const bossBtn = document.getElementById('boss-btn-'+i);
+    const bossClaimedId = 'boss_'+i;
+    const isClaimed = s.bossClaimed && s.bossClaimed.includes(bossClaimedId);
+    if (bossEl) {
+      bossEl.className = 'boss-card ' + (isClaimed ? 'boss-done' : (allMsDone ? 'claimable' : 'boss-locked'));
+    }
+    if (bossBtn) {
+      bossBtn.disabled = !allMsDone || isClaimed;
+      bossBtn.textContent = isClaimed ? 'Claimed ✓' : (allMsDone ? 'Claim Reward' : 'Locked');
+    }
+  });
+
+  // Render milestone checklists
+  renderMilestoneChecks();
+}
+
+function renderMilestoneChecks() {
+  const s = load();
+  PHASE_TASKS.forEach((ph, phIdx) => {
+    const container = document.getElementById('mc-'+phIdx);
+    if (!container) return;
+    const key = getPhaseKey(phIdx);
+    container.innerHTML = ph.milestones.map((ms, msIdx) => {
+      const msKey  = `ms_${msIdx}`;
+      const msDone = !!(s[key] && s[key][msKey]);
+      let dailyHtml = '';
+      if (ms.daily) {
+        dailyHtml = `<div class="daily-tasks">
+          <div class="dt-title">Daily Tasks</div>
+          ${ms.daily.map((dt, dtIdx) => {
+            const dtKey  = `dt_${msIdx}_${dtIdx}`;
+            const dtDone = !!(s[key] && s[key][dtKey]);
+            return `<div class="dt-item ${dtDone?'done':''}" onclick="toggleDailyTask(${phIdx},${msIdx},${dtIdx})">
+              <div class="dt-box ${dtDone?'checked':''}"></div>
+              <div class="dt-label">${dt}</div>
+            </div>`;
+          }).join('')}
+        </div>`;
+      }
+      return `<div class="mc-item ${msDone?'done':''}" onclick="toggleMilestone(${phIdx},${msIdx})">
+        <div class="mc-box ${msDone?'checked':''}"></div>
+        <div class="mc-label">${ms.label}</div>
+        <div class="mc-xp">+${ms.xp}</div>
+      </div>
+      ${dailyHtml}`;
+    }).join('');
+  });
+
+  // Ads tasks
+  const adsContainer = document.getElementById('mc-ads');
+  if (adsContainer) {
+    const s2 = load();
+    adsContainer.innerHTML = ADS_TASKS.map((task, idx) => {
+      const done = !!(s2.adsTask && s2.adsTask['ads_'+idx]);
+      return `<div class="mc-item ${done?'done':''}" onclick="toggleAdsTask(${idx})">
+        <div class="mc-box ${done?'checked':''}"></div>
+        <div class="mc-label">${task}</div>
+        <div class="mc-xp">+20</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+function toggleMilestone(phIdx, msIdx) {
+  const s   = load();
+  const key = getPhaseKey(phIdx);
+  if (!s[key]) s[key] = {};
+  const msKey  = `ms_${msIdx}`;
+  const wasDone = !!s[key][msKey];
+  s[key][msKey] = !wasDone;
+  if (!wasDone) {
+    const xp = PHASE_TASKS[phIdx].milestones[msIdx].xp;
+    const mult = getMult(s.streak);
+    const gained = Math.round(xp * mult);
+    s.xp = Math.max(0, s.xp + gained);
+    toast(`+${gained} XP`, PHASE_TASKS[phIdx].milestones[msIdx].label, true);
+    checkPhaseComplete(s, phIdx);
+  }
+  save(s);
+  updateUI();
+  renderMilestoneChecks();
+  checkRankUp(s);
+}
+
+function toggleDailyTask(phIdx, msIdx, dtIdx) {
+  const s   = load();
+  const key = getPhaseKey(phIdx);
+  if (!s[key]) s[key] = {};
+  const dtKey  = `dt_${msIdx}_${dtIdx}`;
+  s[key][dtKey] = !s[key][dtKey];
+  const msKey    = `ms_${msIdx}`;
+  const daily    = PHASE_TASKS[phIdx].milestones[msIdx].daily;
+  const allDone  = daily.every((_,i) => !!s[key][`dt_${msIdx}_${i}`]);
+  if (allDone && !s[key][msKey]) {
+    s[key][msKey] = true;
+    const xp = PHASE_TASKS[phIdx].milestones[msIdx].xp;
+    const mult = getMult(s.streak);
+    s.xp = Math.max(0, s.xp + Math.round(xp * mult));
+    toast(`+${Math.round(xp*getMult(s.streak))} XP`, 'Milestone auto-completed!', true);
+    checkPhaseComplete(s, phIdx);
+  }
+  if (s[key][dtKey]) {
+    s.xp += 5;
+    toast('+5 XP', 'Daily task checked', true);
+  }
+  save(s);
+  updateUI();
+  renderMilestoneChecks();
+  checkRankUp(s);
+}
+
+function toggleAdsTask(idx) {
+  const s = load();
+  if (!s.adsTask) s.adsTask = {};
+  const key = 'ads_'+idx;
+  s.adsTask[key] = !s.adsTask[key];
+  if (s.adsTask[key]) { s.xp += 20; toast('+20 XP', 'Ads research task complete', true); }
+  save(s);
+  renderMilestoneChecks();
+  updateUI();
+  checkRankUp(s);
+}
+
+function checkPhaseComplete(s, phIdx) {
+  if (isPhaseComplete(s, phIdx)) {
+    const badgeId = PHASE_TASKS[phIdx].badge;
+    if (!s.badges.includes(badgeId)) {
+      s.badges.push(badgeId);
+      toast('Phase Badge Earned!', BADGES.find(b=>b.id===badgeId).name + ' 🎉', true);
+    }
+  }
+}
+
+function claimBoss(phIdx, name, xp) {
+  const s = load();
+  const id = 'boss_'+phIdx;
+  if (s.bossClaimed && s.bossClaimed.includes(id)) return;
+  if (!s.bossClaimed) s.bossClaimed = [];
+  s.bossClaimed.push(id);
+  const mult   = getMult(s.streak);
+  const gained = Math.round(xp * mult);
+  s.xp += gained;
+  save(s);
+  toast(`+${gained} XP`, name + ' — Boss Battle Claimed! ⚔️', true);
+  updateUI();
+  checkRankUp(s);
+  renderBossQuickPanel();
+}
+
+// ═══════════════════════════════════════
+// EARN XP
+// ═══════════════════════════════════════
+
+let prevRank = null;
+
+function earn(base, label) {
+  const s    = load();
+  prevRank   = getRank(s.xp).name;
+  const mult = getMult(s.streak);
+  const gained = Math.round(Math.abs(base) * (base > 0 ? mult : 1)) * (base > 0 ? 1 : -1);
+  s.xp = Math.max(0, s.xp + gained);
+  save(s);
+  toast(base > 0 ? `+${gained} XP` : `${gained} XP`, label, base >= 0);
+  updateUI();
+  checkRankUp(s);
+}
+
+function checkRankUp(s) {
+  const newRank = getRank(s.xp).name;
+  if (prevRank && prevRank !== newRank && RANKS.findIndex(r=>r.name===newRank) > RANKS.findIndex(r=>r.name===prevRank)) {
+    const rank = getRank(s.xp);
+    document.getElementById('ru-icon').textContent  = rank.icon;
+    document.getElementById('ru-title').textContent = 'YOU ARE NOW A ' + rank.name.toUpperCase();
+    document.getElementById('ru-sub').textContent   = 'TAP ANYWHERE TO CONTINUE';
+    const overlay = document.getElementById('rankup-overlay');
+    overlay.classList.add('show');
+    overlay.onclick = () => overlay.classList.remove('show');
+  }
+  prevRank = null;
+}
+
+function openPenalty(xpVal, label) {
+  document.getElementById('penalty-modal').classList.add('show');
+  document.getElementById('penalty-input').focus();
+  document.getElementById('penalty-modal').dataset.xp    = xpVal;
+  document.getElementById('penalty-modal').dataset.label = label;
+}
+
+function confirmPenalty() {
+  const modal = document.getElementById('penalty-modal');
+  const xp    = parseInt(modal.dataset.xp);
+  const label = modal.dataset.label;
+  earn(xp, label);
+  modal.classList.remove('show');
+  document.getElementById('penalty-input').value = '';
+}
+
+function markDay() {
+  const s = load();
+  const today = new Date().toDateString();
+  if (s.lastDay === today) return;
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate()-1);
+  s.streak = s.lastDay === yesterday.toDateString() ? s.streak + 1 : 1;
+  s.lastDay = today;
+  prevRank = getRank(s.xp).name;
+  save(s);
+  toast(`Day ${s.streak} sealed!`, 'Streak: ' + s.streak + ' 🔥', true);
+  updateUI();
+  checkRankUp(s);
+}
+
+// ═══════════════════════════════════════
+// WAR ORDERS
+// ═══════════════════════════════════════
+
+function toggleWO(idx) {
+  const s = load();
+  if (!s.mission.checks) s.mission.checks = [false,false,false];
+  s.mission.checks[idx] = !s.mission.checks[idx];
+  const el = document.getElementById('wo-check-'+idx);
+  el.classList.toggle('checked', s.mission.checks[idx]);
+  if (s.mission.checks[idx]) { s.xp += 15; toast('+15 XP', 'War order completed ✓', true); }
+  const done = s.mission.checks.filter(Boolean).length;
+  save(s);
+  updateWarOrders(s);
+  if (done === 3) {
+    toast('🎖 Day Sealed!', 'All orders complete. Day is won.', true);
+    if (!s.lastDay || s.lastDay !== new Date().toDateString()) markDay();
+  }
+  checkRankUp(s);
+}
+
+function updateWarOrders(s) {
+  const checks = s.mission.checks || [false,false,false];
+  const done   = checks.filter(Boolean).length;
+  checks.forEach((c,i) => {
+    const el = document.getElementById('wo-check-'+i);
+    if (el) el.classList.toggle('checked', c);
+  });
+  const label = document.getElementById('wo-sealed-label');
+  if (label) {
+    label.textContent = `${done}/3 complete`;
+    label.className   = 'wo-sealed' + (done===3 ? ' done' : '');
+    if (done===3) label.textContent = '✓ Day Sealed';
+  }
+}
+
+function saveMission() {
+  const s = load();
+  s.mission.nonneg  = document.getElementById('inp-nonneg').value;
+  s.mission.learn   = document.getElementById('inp-learn').value;
+  s.mission.content = document.getElementById('inp-content').value;
+  save(s);
+}
+
+function loadMission() {
+  const s = load();
+  const m = s.mission || {};
+  const n = document.getElementById('inp-nonneg');
+  const l = document.getElementById('inp-learn');
+  const c = document.getElementById('inp-content');
+  if (n) n.value = m.nonneg  || '';
+  if (l) l.value = m.learn   || '';
+  if (c) c.value = m.content || '';
+  updateWarOrders(s);
+}
+
+['inp-nonneg','inp-learn','inp-content'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', saveMission);
+});
+
+// ═══════════════════════════════════════
+// BADGES + MILESTONES
+// ═══════════════════════════════════════
+
+function renderBadges() {
+  const s    = load();
+  const grid = document.getElementById('badge-grid');
+  if (!grid) return;
+  grid.innerHTML = BADGES.map(b => {
+    const earned = s.badges.includes(b.id);
+    return `<div class="badge-card ${earned?'earned':'locked'}" title="${b.desc}">
+      <div class="badge-icon">${b.icon}</div>
+      <div class="badge-name">${b.name}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderMs(list, elId, prefix) {
+  const s  = load();
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.innerHTML = list.map((m,i) => {
+    const key  = prefix+'_'+i;
+    const done = s.claimed.includes(key);
+    return `<div class="ms-row">
+      <span class="ms-name">${m.label}</span>
+      <span class="ms-xp">+${m.xp} XP</span>
+      <button class="claim-btn ${done?'claimed':''}" ${done?'disabled':''} onclick="claimMs('${key}',${m.xp},'${m.label}')">${done?'Claimed ✓':'Claim'}</button>
+    </div>`;
+  }).join('');
+}
+
+function renderAllMs() {
+  renderMs(MILESTONES.follow, 'ms-follow', 'f');
+  renderMs(MILESTONES.views,  'ms-views',  'v');
+  renderMs(MILESTONES.video,  'ms-video',  'vid');
+  renderMs(MILESTONES.leads,  'ms-leads',  'l');
+}
+
+function claimMs(key, xp, label) {
+  const s = load();
+  if (s.claimed.includes(key)) return;
+  prevRank = getRank(s.xp).name;
+  s.claimed.push(key);
+  s.xp += xp;
+  save(s);
+  toast(`+${xp} XP`, label, true);
+  updateUI();
+  renderAllMs();
+  checkRankUp(s);
+
+  // Update consult counter for leads
+  if (key.startsWith('l_')) {
+    const idx = parseInt(key.split('_')[1]);
+    if (idx >= 1 && idx <= 5) {
+      const cEl = document.getElementById('consult-num');
+      if (cEl) {
+        const cnt = s.claimed.filter(c => c.startsWith('l_')).filter(c => {
+          const i = parseInt(c.split('_')[1]); return i>=1 && i<=5;
+        }).length;
+        cEl.textContent = cnt;
+      }
+    }
+  }
+}
+
+function renderBossQuickPanel() {
+  const s   = load();
+  const el  = document.getElementById('boss-quick-panel');
+  if (!el) return;
+  el.innerHTML = PHASE_TASKS.map((ph, i) => {
+    const allDone   = countPhaseTasks(s, i) >= ph.total;
+    const claimedId = 'boss_'+i;
+    const isClaimed = s.bossClaimed && s.bossClaimed.includes(claimedId);
+    const boss      = [{name:'Funnel Architect',xp:200},{name:'Positioning Master',xp:250},{name:'Persuasion Engineer',xp:300},{name:'Authority Builder',xp:400}][i];
+    const icons     = ['⚔️','🎯','🧠','🏆'];
+    return `<div class="boss-card ${isClaimed?'boss-done':allDone?'claimable':'boss-locked'}">
+      <div class="boss-icon">${icons[i]}</div>
+      <div class="boss-info">
+        <div class="boss-name">Phase ${i+1} — ${boss.name}</div>
+        <div class="boss-desc">${isClaimed ? 'Completed ✓' : (allDone ? 'Ready to claim' : 'Complete all phase tasks first')}</div>
+      </div>
+      <div class="boss-xp">+${boss.xp}</div>
+      <button class="boss-claim-btn" ${(!allDone||isClaimed)?'disabled':''} onclick="claimBoss(${i},'${boss.name}',${boss.xp})">${isClaimed?'Claimed ✓':allDone?'Claim!':'Locked'}</button>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════
+// ANGLES
+// ═══════════════════════════════════════
+
+let angleFilter = 'all';
+
+function renderAngles() {
+  const s    = load();
+  const grid = document.getElementById('angle-grid');
+  if (!grid) return;
+  const countEl = document.getElementById('angles-used-count');
+  if (countEl) countEl.textContent = `${s.usedAngles.length} / 30 used`;
+  grid.innerHTML = ANGLES.map((a,i) => {
+    if (angleFilter !== 'all' && a.type !== angleFilter) return '';
+    const used      = s.usedAngles.includes(i);
+    const isToday   = s.todayAngle === i;
+    return `<div class="angle-item ${used?'used':''}" style="${isToday?'border-color:var(--green);background:var(--green-10);':''}">
+      <div class="angle-num">${String(i+1).padStart(2,'0')} · ${a.type.toUpperCase()}</div>
+      <div onclick="toggleAngle(${i})">${a.text}</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleAngle(i) {
+  const s = load();
+  if (s.usedAngles.includes(i)) { s.usedAngles = s.usedAngles.filter(x=>x!==i); }
+  else { s.usedAngles.push(i); s.xp += 5; toast('+5 XP', 'Angle marked used', true); }
+  save(s);
+  renderAngles();
+  updateUI();
+}
+
+function filterAngles(type, btn) {
+  angleFilter = type;
+  document.querySelectorAll('.angle-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderAngles();
+}
+
+function pickRandomAngle() {
+  const s       = load();
+  const unused  = ANGLES.map((_,i)=>i).filter(i => !s.usedAngles.includes(i));
+  if (!unused.length) { toast('All angles used!', 'Reset used angles to pick again', false); return; }
+  const pick    = unused[Math.floor(Math.random() * unused.length)];
+  s.todayAngle  = pick;
+  // Also fill content input
+  const ci = document.getElementById('inp-content');
+  if (ci) { ci.value = ANGLES[pick].text; s.mission.content = ANGLES[pick].text; }
+  save(s);
+  renderAngles();
+  angleFilter   = 'all';
+  document.querySelectorAll('.angle-tab').forEach(t => t.classList.remove('active'));
+  const allTab = document.querySelector('.angle-tab');
+  if (allTab) allTab.classList.add('active');
+  toast('Angle picked!', ANGLES[pick].text.substring(0,40)+'…', true);
+}
+
+// ═══════════════════════════════════════
+// HOOK BUILDER
+// ═══════════════════════════════════════
+
+function buildHook() {
+  const pain   = document.getElementById('hb-pain').value.trim();
+  const invert = document.getElementById('hb-invert').value.trim();
+  const truth  = document.getElementById('hb-truth').value.trim();
+  const out    = document.getElementById('hb-output');
+  if (!pain && !invert && !truth) {
+    out.innerHTML = 'Your hook will appear here…';
+    out.className = 'hb-output empty';
+    return;
+  }
+  const parts = [];
+  if (pain)   parts.push(`Everyone thinks it's about ${pain.toLowerCase()}.`);
+  if (invert) parts.push(`They try ${invert.toLowerCase()} — and it never works.`);
+  if (truth)  parts.push(`Here's the truth: ${truth}.`);
+  out.innerHTML = parts.join(' ');
+  out.className = 'hb-output';
+}
+
+// ═══════════════════════════════════════
+// FOMO
+// ═══════════════════════════════════════
+
+function addFomoItem() {
+  const input = document.getElementById('fomo-input');
+  const text  = input.value.trim();
+  if (!text) return;
+  const s = load();
+  if (!s.fomoList) s.fomoList = [];
+  s.fomoList.push({ text, date: new Date().toISOString(), status:'pending' });
+  save(s);
+  input.value = '';
+  renderFomoList();
+  toast('Captured', '72-hour rule active. Revisit Friday.', true);
+}
+
+function renderFomoList() {
+  const s   = load();
+  const el  = document.getElementById('fomo-list');
+  if (!el) return;
+  const list = (s.fomoList || []).filter(f => f.status === 'pending');
+  if (!list.length) { el.innerHTML = '<p style="font-size:13px;color:var(--muted);padding:16px 0;">No active captures. System is clean.</p>'; return; }
+  el.innerHTML = list.map((item, i) => {
+    const d = new Date(item.date);
+    const daysSince = Math.floor((Date.now() - d.getTime()) / 86400000);
+    return `<div class="fomo-item">
+      <div class="fomo-item-text">${item.text}</div>
+      <div class="fomo-item-date">${daysSince}d ago</div>
+      <div class="fomo-actions">
+        <button class="fomo-yes" onclick="resolveFomo(${i},'keep')">Keep</button>
+        <button class="fomo-no"  onclick="resolveFomo(${i},'discard')">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function resolveFomo(idx, action) {
+  const s   = load();
+  const pending = (s.fomoList || []).filter(f => f.status === 'pending');
+  if (pending[idx]) { pending[idx].status = action === 'keep' ? 'kept' : 'discarded'; }
+  save(s);
+  renderFomoList();
+  toast(action === 'keep' ? 'Kept for consideration' : 'Deleted', action==='keep'?'Added to your consideration list.':'FOMO defeated.', action==='keep');
+}
+
+// ═══════════════════════════════════════
+// WEEKLY DEBRIEF
+// ═══════════════════════════════════════
+
+function saveDebrief() {
+  const worked    = document.getElementById('db-worked').value.trim();
+  const broke     = document.getElementById('db-broke').value.trim();
+  const next      = document.getElementById('db-next').value.trim();
+  const followers = document.getElementById('db-followers').value.trim();
+  if (!worked && !broke && !next) { toast('Empty debrief', 'Write at least one field', false); return; }
+  const s = load();
+  if (!s.weeklyDebriefs) s.weeklyDebriefs = [];
+  s.weeklyDebriefs.push({ date: new Date().toISOString(), worked, broke, next, followers });
+  save(s);
+  document.getElementById('db-worked').value = '';
+  document.getElementById('db-broke').value  = '';
+  document.getElementById('db-next').value   = '';
+  document.getElementById('db-followers').value = '';
+  toast('Debrief saved', 'Week logged. Keep moving.', true);
+  renderDebriefEntries();
+  updateUI();
+}
+
+function renderDebriefEntries() {
+  const s  = load();
+  const el = document.getElementById('debrief-entries');
+  if (!el) return;
+  const entries = (s.weeklyDebriefs || []).slice().reverse();
+  if (!entries.length) { el.innerHTML = '<p style="font-size:13px;color:var(--muted);">No entries yet. Complete your first Friday review.</p>'; return; }
+  el.innerHTML = entries.map(e => {
+    const d = new Date(e.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+    return `<div class="db-entry">
+      <div class="db-entry-date">${d}</div>
+      ${e.worked?`<div class="db-entry-field"><div class="db-entry-label">What worked</div><div class="db-entry-text">${e.worked}</div></div>`:''}
+      ${e.broke?`<div class="db-entry-field"><div class="db-entry-label">What broke</div><div class="db-entry-text">${e.broke}</div></div>`:''}
+      ${e.next?`<div class="db-entry-field"><div class="db-entry-label">Next week</div><div class="db-entry-text">${e.next}</div></div>`:''}
+      ${e.followers?`<div class="db-entry-field"><div class="db-entry-label">Followers</div><div class="db-entry-text">${e.followers}</div></div>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════
+// PHASE ACCORDION
+// ═══════════════════════════════════════
+
+function togglePhase(i) {
+  const el = document.getElementById('ps-'+i);
+  if (el && !el.classList.contains('locked-phase')) el.classList.toggle('open');
+}
+
+// ═══════════════════════════════════════
+// COLLAPSIBLES
+// ═══════════════════════════════════════
+
+function toggleAcc(id) { document.getElementById(id).classList.toggle('open'); }
+function toggleObj(el) { el.classList.toggle('open'); }
+function toggleProto(id){ document.getElementById(id).classList.toggle('open'); }
+
+// ═══════════════════════════════════════
+// OBJECTION PRACTICE
+// ═══════════════════════════════════════
+
+let practiceIdx = -1;
+
+function startPractice() {
+  practiceIdx = Math.floor(Math.random() * OBJECTIONS.length);
+  const obj = OBJECTIONS[practiceIdx];
+  document.getElementById('practice-q').textContent = '"' + obj.q + '"';
+  document.getElementById('practice-answer').textContent = obj.a;
+  document.getElementById('practice-answer').classList.remove('revealed');
+  document.getElementById('practice-overlay').classList.add('show');
+}
+
+function revealAnswer() {
+  document.getElementById('practice-answer').classList.add('revealed');
+  earn(30, 'Objection practice drill');
+}
+
+function closePractice() {
+  document.getElementById('practice-overlay').classList.remove('show');
+}
+
+// ═══════════════════════════════════════
+// START DATE MODAL
+// ═══════════════════════════════════════
+
+function openStartModal() {
+  const s = load();
+  if (s.startDate) return;
+  document.getElementById('start-modal').classList.add('show');
+}
+
+function setStartDate() {
+  const val = document.getElementById('start-date-input').value;
+  if (!val) return;
+  const s = load();
+  s.startDate = val;
+  save(s);
+  document.getElementById('start-modal').classList.remove('show');
+  updateUI();
+  toast('Start date locked', 'Day counter is now active.', true);
+}
+
+// ═══════════════════════════════════════
+// DAILY CONTENT
+// ═══════════════════════════════════════
+
+function setDate() {
+  document.getElementById('live-date').textContent = new Date().toLocaleDateString('en-GB', {
+    weekday:'long', day:'numeric', month:'long', year:'numeric'
+  });
+}
+
+function setDailyBrief() {
+  const idx = Math.floor(Date.now() / 86400000) % BRIEFS.length;
+  document.getElementById('daily-brief').textContent = BRIEFS[idx];
+}
+
+function setDailyCommandment() {
+  const el = document.getElementById('daily-commandment');
+  if (!el) return;
+  const idx = Math.floor(Date.now() / 86400000) % COMMANDMENTS.length;
+  el.textContent = COMMANDMENTS[idx];
+}
+
+// ═══════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════
+
+let toastTimer;
+function toast(head, body, positive=true) {
+  const el = document.getElementById('toast');
+  const hd = document.getElementById('toast-head');
+  const bd = document.getElementById('toast-body');
+  hd.textContent = head;
+  bd.textContent = body;
+  el.className = 'show' + (positive ? '' : positive === false ? ' neg' : ' warn');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.className = '', 2800);
+}
+
+// ═══════════════════════════════════════
+// SCROLL
+// ═══════════════════════════════════════
+
+window.addEventListener('scroll', () => {
+  const scrolled = window.scrollY / (document.body.scrollHeight - window.innerHeight);
+  document.getElementById('scroll-bar').style.width = (scrolled * 100) + '%';
+  document.getElementById('back-top').classList.toggle('show', window.scrollY > 400);
+}, {passive:true});
+
+// ═══════════════════════════════════════
+// RESET
+// ═══════════════════════════════════════
+
+function confirmReset() {
+  if (confirm('Reset ALL progress? This cannot be undone.')) {
+    localStorage.removeItem('warzone_v4');
+    location.reload();
+  }
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+
+document.addEventListener('DOMContentLoaded', () => {
+  setDate();
+  setDailyBrief();
+  updateUI();
+  loadMission();
+  renderAngles();
+  renderMilestoneChecks();
+
+  // Show start modal if no start date
+  const s = load();
+  if (!s.startDate) {
+    setTimeout(() => {
+      document.getElementById('start-modal').classList.add('show');
+    }, 1200);
+  }
+
+  prevRank = getRank(s.xp).name;
+});
+
+</script>
+</body>
+</html>
